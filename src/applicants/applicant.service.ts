@@ -1031,14 +1031,14 @@ END
     };
 
 
-    // Basic Information 15%
+    // Basic Information 15% for check jobs application
     if (
       applicant.first_name &&
       applicant.last_name &&
       applicant.gender_id &&
-      applicant.dob &&
-      applicant.picture &&
-      applicant.nationality_id
+      applicant.dob 
+      // applicant.picture &&
+      // applicant.nationality_id
     ) {
       sections.basic_information = 15;
     }

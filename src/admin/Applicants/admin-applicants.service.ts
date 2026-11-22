@@ -692,8 +692,8 @@ export class AdminApplicantsService {
             applicant.first_name &&
             applicant.last_name &&
             applicant.gender_id &&
-            applicant.dob 
-            // applicant.picture &&
+            applicant.dob &&
+            applicant.picture
             // applicant.nationality_id
         ) {
             sections.basic_information = 15;
