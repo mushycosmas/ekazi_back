@@ -40,13 +40,14 @@ export class EmployerJobsController {
         private readonly jobRequirementsService: JobRequirementsService,
         private readonly otherRequiremnetservice: JobOtherRequirementsService,
         private readonly jobSettingsService: JobSettingsService,
-    
+
     ) { }
 
     @Get('jobs')
     @UseGuards(SanctumGuard)
     myJobs(
         @CurrentUser() user: Users,
+        @Query('client_id') clientId?: number,
         @Query('page') page = 1,
         @Query('limit') limit = 20,
         @Query('search') search?: string,
@@ -54,6 +55,7 @@ export class EmployerJobsController {
         @Query('status') status?: string,
     ) {
         return this.employerJobsService.myjobs(user, {
+            client_id: Number(clientId),
             page: Number(page),
             limit: Number(limit),
             search,
@@ -461,17 +463,17 @@ export class EmployerJobsController {
         );
     }
 
-  
-    
-      @Put('job-settings/:id')
-      @UseGuards(SanctumGuard)
-      updateSettings(
+
+
+    @Put('job-settings/:id')
+    @UseGuards(SanctumGuard)
+    updateSettings(
         @Param('id') id: string,
         @Body() dto: UpdateJobSettingsDto,
-      ) {
+    ) {
         return this.jobSettingsService.updateSettings(
-          Number(id),
-          dto,
+            Number(id),
+            dto,
         );
-      }
+    }
 }

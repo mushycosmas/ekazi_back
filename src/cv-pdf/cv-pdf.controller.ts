@@ -1,0 +1,94 @@
+import {
+    Body,
+    Controller,
+    Get,
+    Param,
+    Post,
+    Res,
+    UseGuards,
+} from '@nestjs/common';
+
+import type { Response } from 'express';
+
+import { CvPdfService } from './cv-pdf.service';
+import { CreateCvPdfDto } from './dto/create-cv-pdf.dto';
+import { SanctumGuard } from 'src/auth/guards/sanctum.guard';
+import { CreateCoverLetterPdfDto } from './dto/create-cover-letter-pdf.dto';
+
+@Controller('applicant')
+export class CvPdfController {
+
+    constructor(
+        private readonly cvPdfService: CvPdfService,
+    ) { }
+
+    /**
+     * Generate CV PDF
+     *
+     * POST /api/applicant/cv/pdf
+     */
+    @Post('cv/pdf')
+    @UseGuards(SanctumGuard)
+    async createPdf(
+        @Body() dto: CreateCvPdfDto,
+    ) {
+        return this.cvPdfService.createPdf(dto);
+    }
+
+    /**
+     * Download generated CV PDF
+     *
+     * GET /api/applicant/cv/pdf/:fileName
+     */
+    @Get('cv/pdf/:fileName')
+    async downloadFile(
+        @Param('fileName') fileName: string,
+        @Res() res: Response,
+    ) {
+        const filePath =
+            this.cvPdfService.getFilePath(
+                fileName,
+            );
+
+        return res.download(
+            filePath,
+            fileName,
+        );
+    }
+
+    /**
+     * Generate Cover Letter PDF
+     *
+     * POST /api/applicant/cover-letter/pdf
+     */
+    @Post('cover-letter/pdf')
+    @UseGuards(SanctumGuard)
+    async createCoverLetterPdf(
+        @Body() dto: CreateCoverLetterPdfDto,
+    ) {
+        return this.cvPdfService.createCoverLetterPdf({
+            name: dto.name,
+            applicantId: Number(dto.applicantId),
+        });
+    }
+    /**
+     * Download generated Cover Letter PDF
+     *
+     * GET /api/applicant/cover-letter/pdf/:fileName
+     */
+    @Get('cover-letter/pdf/:fileName')
+    async downloadCoverLetter(
+        @Param('fileName') fileName: string,
+        @Res() res: Response,
+    ) {
+        const filePath =
+            this.cvPdfService.getFilePath(
+                fileName,
+            );
+
+        return res.download(
+            filePath,
+            fileName,
+        );
+    }
+}

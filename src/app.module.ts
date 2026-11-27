@@ -105,6 +105,8 @@ import { BlogPostsModule } from './articles/blog-posts.module';
 import { ApplicationModule } from './applications/application.module';
 import { PositionCategoriesModule } from './position-categories/position-categories.module';
 import { CorrespondenceModule } from './correspondence/correspondence.module';
+import { CvPdfModule } from './cv-pdf/cv-pdf.module';
+import { RecruiterEmployersModule } from './recruiter/recruiter-employer.module';
  
 
 
@@ -139,7 +141,7 @@ import { CorrespondenceModule } from './correspondence/correspondence.module';
     ApplicantTrainingsModule,ApplicantProficienciesModule,ApplicantPositionsModule,ApplicantAddressesModule,ApplicantIndustryTagsModule,
     ApplicantJobsModule,ApplicantDashboardModule,BookmarksModule,ApplicantSavedResumesModule, TaxCalculationModule,ApplicantEmployersModule,
     ExperienceTypesModule,ApplicantProfilePrivacyModule,HomepageModule,SocialMediaModule, BlogPostsModule,ApplicationModule,PositionCategoriesModule,
-    CorrespondenceModule,
+    CorrespondenceModule, CvPdfModule, RecruiterEmployersModule,
     
 
   ],

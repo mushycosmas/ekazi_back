@@ -16,8 +16,8 @@ export class BulkShortListDto {
 @IsInt()
 stage_id:number;
 
-
-@IsString()
+@IsOptional()
+// @IsString()
 stage_name:string;
 
 

@@ -157,7 +157,8 @@ export class JobsService {
             const job = await queryRunner.manager.save(Jobs, {
                 ...createJobDto,
                 position_id: positionId,
-                client_id: user.client_id,
+                // client_id: user.client_id,
+                client_id: createJobDto.client_id,
                 creator_id: user.id,
                 updator_id: user.id,
                 stage_id: 1,
@@ -1371,12 +1372,12 @@ export class JobsService {
 
 
         // Check ownership
-        if (job.creator_id !== user.id) {
-            throw new ForbiddenException({
-                success: false,
-                message: 'You are not allowed to publish this job',
-            });
-        }
+        // if (job.creator_id !== user.id) {
+        //     throw new ForbiddenException({
+        //         success: false,
+        //         message: 'You are not allowed to publish this job',
+        //     });
+        // }
 
 
         // Toggle publish status

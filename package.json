@@ -42,6 +42,7 @@
     "moment": "^2.30.1",
     "mysql2": "^3.18.2",
     "nodemailer": "^9.0.1",
+    "playwright": "^1.65.1",
     "redis": "^5.11.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",

@@ -9,6 +9,7 @@ import { ApplicantApplication } from 'src/entities/applicants/applicant-applican
 import { NonUserApplication } from 'src/entities/applicants/non-user-application.entity';
 
 export type MyJobsQuery = {
+    client_id: number,
     page?: number;
     limit?: number;
     search?: string;
@@ -30,6 +31,7 @@ export class EmployerJobsService {
 
     async myjobs(user: Users, query: MyJobsQuery) {
         const {
+            client_id,
             page = 1,
             limit = 20,
             search,
@@ -38,7 +40,8 @@ export class EmployerJobsService {
             published = 'all',
         } = query;
         try {
-            const clientId = user?.client_id;
+           const clientId = user?.client_id;
+            // const clientId = client_id ?? user?.client_id;
 
             if (!clientId) {
                 return {

@@ -219,7 +219,7 @@ export class ApplicantService {
         picture: applicant.picture,
         background_picture: applicant.background_picture,
         email: applicant.user?.email ?? null,
-       
+
 
         marital_status: applicant.marital
           ? {
@@ -589,6 +589,7 @@ export class ApplicantService {
 
       .select([
         'applicant.id',
+        'applicant.user_id',
         'applicant.first_name',
         'applicant.middle_name',
         'applicant.last_name',
@@ -596,10 +597,21 @@ export class ApplicantService {
         'applicant.background_picture',
         'applicant.created_at',
 
+        // USER INFORMATION
+        'user.id',
+        'user.email',
+        'user.username',
+        'user.created_at',
+
         'featuredSubscriptions.id',
         'featuredSubscriptions.verify',
       ])
 
+      // USER
+      .leftJoin(
+        'applicant.user',
+        'user',
+      )
       // Featured Subscription
       .leftJoin(
         'applicant.featuredPlanSubscriptions',
@@ -994,6 +1006,14 @@ END
 
         return {
           ...applicant,
+          user: applicant.user
+            ? {
+              id: applicant.user.id,
+              email: applicant.user.email,
+              username: applicant.user.username,
+              created_at: applicant.user.created_at,
+            }
+            : null,
           applicant_position,
           profile_completion,
         };
@@ -1036,7 +1056,7 @@ END
       applicant.first_name &&
       applicant.last_name &&
       applicant.gender_id &&
-      applicant.dob 
+      applicant.dob
       // applicant.picture &&
       // applicant.nationality_id
     ) {
@@ -1288,17 +1308,29 @@ END
 
       .select([
         'applicant.id',
+        'applicant.user_id',
         'applicant.first_name',
         'applicant.middle_name',
         'applicant.last_name',
         'applicant.picture',
         'applicant.background_picture',
         'applicant.created_at',
+        // USER INFORMATION
+        'user.id',
+        'user.email',
+        'user.username',
+        'user.created_at',
 
         'featuredSubscriptions.id',
         'featuredSubscriptions.verify',
       ])
 
+
+      // USER
+      .leftJoin(
+        'applicant.user',
+        'user',
+      )
       // Featured subscription
       .leftJoin(
         'applicant.featuredPlanSubscriptions',
@@ -1717,6 +1749,14 @@ END
 
         return {
           ...applicant,
+          user: applicant.user
+            ? {
+              id: applicant.user.id,
+              email: applicant.user.email,
+              username: applicant.user.username,
+              created_at: applicant.user.created_at,
+            }
+            : null,
           applicant_position,
           profile_completion,
         };

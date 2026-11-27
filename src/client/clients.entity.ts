@@ -119,6 +119,9 @@ export class Clients {
     @Column('text')
     verified_note: string;
 
+    @Column({ type: 'int', nullable: true })
+    recruiter_id: number;
+
     /*
     |--------------------------------------------------------------------------
     | RELATIONS

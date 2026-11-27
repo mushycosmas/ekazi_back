@@ -11,7 +11,7 @@ import {
 import { Type } from 'class-transformer';
 
 export class CreateJobDto {
- 
+
 
   @IsNumber()
   category_id: number;
@@ -19,7 +19,7 @@ export class CreateJobDto {
   @IsNumber()
   country_id: number;
 
- 
+
   @IsNumber()
   type_id: number;
 
@@ -56,6 +56,10 @@ export class CreateJobDto {
   @IsOptional()
   @IsNumber()
   gender_id?: number;
+
+  @IsOptional()
+  @IsNumber()
+  client_id?: number;
 
   @IsOptional()
   @IsNumber()
