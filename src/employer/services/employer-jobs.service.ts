@@ -9,7 +9,7 @@ import { ApplicantApplication } from 'src/entities/applicants/applicant-applican
 import { NonUserApplication } from 'src/entities/applicants/non-user-application.entity';
 
 export type MyJobsQuery = {
-    client_id: number,
+    client_id?: number,
     page?: number;
     limit?: number;
     search?: string;
@@ -29,7 +29,10 @@ export class EmployerJobsService {
         private readonly nonUserApplicationRepository: Repository<NonUserApplication>,
     ) { }
 
-    async myjobs(user: Users, query: MyJobsQuery) {
+    async myjobs(
+        user: Users,
+        query: MyJobsQuery,
+    ) {
         const {
             client_id,
             page = 1,
@@ -39,9 +42,41 @@ export class EmployerJobsService {
             status = 'all',
             published = 'all',
         } = query;
+
         try {
-           const clientId = user?.client_id;
-            // const clientId = client_id ?? user?.client_id;
+
+            // =====================================================
+            // DETERMINE CLIENT
+            // =====================================================
+
+            let clientId: number | null = null;
+
+
+            // =====================================================
+            // 1. CLIENT_ID WAS PASSED
+            // =====================================================
+
+            if (client_id) {
+
+                clientId = Number(client_id);
+
+            }
+
+            // =====================================================
+            // 2. CLIENT_ID WAS NOT PASSED
+            //    USE CURRENT USER CLIENT_ID
+            // =====================================================
+
+            else if (user?.client_id) {
+
+                clientId = Number(user.client_id);
+
+            }
+
+
+            // =====================================================
+            // 3. NO CLIENT FOUND
+            // =====================================================
 
             if (!clientId) {
                 return {
@@ -358,9 +393,36 @@ export class EmployerJobsService {
         }
     }
 
-    async myJobDetail(user: Users, jobId: number) {
+    async myJobDetail(user: Users, jobId: number ,  client_id?: number,) {
         try {
-            const clientId = user.client_id;
+          //  const clientId = user.client_id;
+            // =====================================================
+            // DETERMINE CLIENT
+            // =====================================================
+
+            let clientId: number | null = null;
+
+
+            // =====================================================
+            // 1. CLIENT_ID WAS PASSED
+            // =====================================================
+
+            if (client_id) {
+
+                clientId = Number(client_id);
+
+            }
+
+            // =====================================================
+            // 2. CLIENT_ID WAS NOT PASSED
+            //    USE CURRENT USER CLIENT_ID
+            // =====================================================
+
+            else if (user?.client_id) {
+
+                clientId = Number(user.client_id);
+
+            }
 
             if (!clientId) {
                 throw new NotFoundException(

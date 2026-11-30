@@ -20,6 +20,8 @@ import { Role } from 'src/entities/role.entity';
 import { CreateRecruiterEmployerDto } from './dto/create-recruiter-employer.dto';
 import { ClientAddress } from 'src/client/entities/client-address.entity';
 import { ClientDescription } from 'src/client/entities/client-descriptions.entity';
+import { Jobs } from 'src/jobs/entities/job.entity';
+import { ApplicantApplication } from 'src/entities/applicants/applicant-applicantions.entity';
 
 
 @Injectable()
@@ -29,6 +31,12 @@ export class RecruiterEmployersService {
 
         @InjectRepository(Users)
         private readonly usersRepository: Repository<Users>,
+
+        @InjectRepository(Jobs)
+        private readonly jobsRepository: Repository<Jobs>,
+
+        @InjectRepository(ApplicantApplication)
+        private readonly applicantApplicationRepository: Repository<ApplicantApplication>,
 
         @InjectRepository(Clients)
         private readonly clientsRepository: Repository<Clients>,
@@ -807,16 +815,14 @@ export class RecruiterEmployersService {
             message:
                 'Employers retrieved successfully',
             data: employers,
-            pagination: {
-                page,
-                limit,
-                total,
-                total_pages:
-                    Math.ceil(
-                        total / limit,
-                    ),
+            page,
+            limit,
+            total,
+            totalPages:
+                Math.ceil(
+                    total / limit,
+                ),
 
-            },
 
         };
 
@@ -867,6 +873,13 @@ export class RecruiterEmployersService {
                     'Employer not found or you do not have access to this employer',
                 );
             }
+
+            // =====================================================
+            // GET DASHBOARD STATISTICS
+            // =====================================================
+
+            const statistics =
+                await this.getEmployerDashboardStats(client.id);
 
 
             // =====================================================
@@ -1063,6 +1076,31 @@ export class RecruiterEmployersService {
                     recruiter_id:
                         client.recruiter_id,
 
+                    // =============================================
+                    // DASHBOARD STATISTICS
+                    // =============================================
+
+                    statistics: {
+
+                        total_jobs:
+                            statistics.totalJobs,
+
+                        active_jobs:
+                            statistics.activeJobs,
+
+                        expired_jobs:
+                            statistics.expiredJobs,
+
+                        total_applications:
+                            statistics.totalApplications,
+
+                        total_job_views:
+                            statistics.totalJobViews,
+
+                        pipeline:
+                            statistics.pipeline,
+                    },
+
                 },
             };
 
@@ -1120,6 +1158,126 @@ export class RecruiterEmployersService {
 
         };
 
+    }
+
+    private async getEmployerDashboardStats(clientId: number) {
+        // ==========================================
+        // 1. TOTAL JOBS
+        // ==========================================
+
+        const totalJobs = await this.jobsRepository
+            .createQueryBuilder('job')
+            .where('job.client_id = :clientId', { clientId })
+            .getCount();
+
+        // ==========================================
+        // 2. ACTIVE JOBS
+        // ==========================================
+
+        const activeJobs = await this.jobsRepository
+            .createQueryBuilder('job')
+            .where('job.client_id = :clientId', { clientId })
+            .andWhere('job.dead_line >= CURDATE()')
+            .getCount();
+
+        // ==========================================
+        // 3. EXPIRED JOBS
+        // ==========================================
+
+        const expiredJobs = await this.jobsRepository
+            .createQueryBuilder('job')
+            .where('job.client_id = :clientId', { clientId })
+            .andWhere('job.dead_line < CURDATE()')
+            .getCount();
+
+        // ==========================================
+        // 4. TOTAL APPLICATIONS
+        // ==========================================
+
+        const totalApplicationsResult =
+            await this.jobsRepository
+                .createQueryBuilder('job')
+                .leftJoin(
+                    'job.applications',
+                    'applications',
+                )
+                .where('job.client_id = :clientId', {
+                    clientId,
+                })
+                .select(
+                    'COUNT(applications.id)',
+                    'count',
+                )
+                .getRawOne();
+
+        const totalApplications = Number(
+            totalApplicationsResult?.count || 0,
+        );
+
+        // ==========================================
+        // 5. TOTAL JOB VIEWS
+        // ==========================================
+
+        const totalViewsResult =
+            await this.jobsRepository
+                .createQueryBuilder('job')
+                .leftJoin(
+                    'job.jobStatistics',
+                    'stats',
+                )
+                .where('job.client_id = :clientId', {
+                    clientId,
+                })
+                .select(
+                    'COALESCE(SUM(stats.job_views), 0)',
+                    'views',
+                )
+                .getRawOne();
+
+        const totalJobViews = Number(
+            totalViewsResult?.views || 0,
+        );
+
+        // ==========================================
+        // 6. APPLICATION PIPELINE
+        // ==========================================
+
+        const pipeline =
+            await this.applicantApplicationRepository
+                .createQueryBuilder('app')
+                .leftJoin('app.stage', 'stage')
+                .leftJoin('app.job', 'job')
+                .select(
+                    'app.stage_id',
+                    'stage_id',
+                )
+                .addSelect(
+                    'stage.stage_name',
+                    'stage_name',
+                )
+                .addSelect(
+                    'COUNT(app.id)',
+                    'total',
+                )
+                .where(
+                    'job.client_id = :clientId',
+                    { clientId },
+                )
+                .andWhere(
+                    '(app.hide IS NULL OR app.hide != 1)',
+                )
+                .groupBy('app.stage_id')
+                .addGroupBy('stage.stage_name')
+                .getRawMany();
+
+        return {
+            totalJobs,
+            activeJobs,
+            expiredJobs,
+            totalApplications,
+            totalJobViews,
+            pipeline,
+        };
     }
 
 }

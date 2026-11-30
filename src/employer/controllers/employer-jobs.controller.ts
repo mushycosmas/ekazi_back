@@ -43,33 +43,80 @@ export class EmployerJobsController {
 
     ) { }
 
+    // @Get('jobs')
+    // @UseGuards(SanctumGuard)
+    // myJobs(
+    //     @CurrentUser() user: Users,
+    //     @Query('client_id') clientId?: number,
+    //     @Query('page') page = 1,
+    //     @Query('limit') limit = 20,
+    //     @Query('search') search?: string,
+    //     @Query('industryId') industryId?: number,
+    //     @Query('status') status?: string,
+    // ) {
+    //     return this.employerJobsService.myjobs(user, {
+    //         client_id: Number(clientId),
+    //         page: Number(page),
+    //         limit: Number(limit),
+    //         search,
+    //         industryId: industryId ? Number(industryId) : undefined,
+    //         status: status as 'active' | 'expired' | 'today' | 'all',
+    //     });
+    // }
     @Get('jobs')
     @UseGuards(SanctumGuard)
     myJobs(
         @CurrentUser() user: Users,
-        @Query('client_id') clientId?: number,
-        @Query('page') page = 1,
-        @Query('limit') limit = 20,
+        @Query('client_id') clientId?: string,
+        @Query('page') page = '1',
+        @Query('limit') limit = '20',
         @Query('search') search?: string,
-        @Query('industryId') industryId?: number,
+        @Query('industryId') industryId?: string,
         @Query('status') status?: string,
     ) {
+        console.log('>>> MY JOBS CONTROLLER REACHED');
+        console.log('>>> client_id:', clientId);
+        console.log('>>> user:', user?.id);
+
         return this.employerJobsService.myjobs(user, {
-            client_id: Number(clientId),
+            client_id: clientId ? Number(clientId) : undefined,
             page: Number(page),
             limit: Number(limit),
             search,
             industryId: industryId ? Number(industryId) : undefined,
-            status: status as 'active' | 'expired' | 'today' | 'all',
+            status: status as
+                | 'active'
+                | 'expired'
+                | 'today'
+                | 'all',
         });
     }
+    // @Get('jobs/:id')
+    // @UseGuards(SanctumGuard)
+    // async myJobDetail(
+    //     @Req() req,
+    //     @Param('id', ParseIntPipe) id: number,
+    // ) {
+    //     return this.employerJobsService.myJobDetail(req.user, id);
+    // }
     @Get('jobs/:id')
     @UseGuards(SanctumGuard)
     async myJobDetail(
-        @Req() req,
-        @Param('id', ParseIntPipe) id: number,
+        @CurrentUser() user: Users,
+
+        @Param('id', ParseIntPipe)
+        id: number,
+
+        @Query('client_id')
+        clientId?: string,
     ) {
-        return this.employerJobsService.myJobDetail(req.user, id);
+        return this.employerJobsService.myJobDetail(
+            user,
+            id,
+            clientId
+                ? Number(clientId)
+                : undefined,
+        );
     }
 
     @Post('jobs')

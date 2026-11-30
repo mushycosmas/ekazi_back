@@ -11,6 +11,10 @@ import { RecruiterEmployersController } from './recruiter-employer.controller';
 import { RecruiterEmployersService } from './recruiter-employer.service';
 import { ClientAddress } from 'src/client/entities/client-address.entity';
 import { ClientDescription } from 'src/client/entities/client-descriptions.entity';
+import { Jobs } from 'src/jobs/entities/job.entity';
+import { ApplicantApplication } from 'src/entities/applicants/applicant-applicantions.entity';
+import { EmployerModule } from 'src/employer/employer.module';
+import { EmployerJobsService } from 'src/employer/services/employer-jobs.service';
 
  
 
@@ -26,9 +30,14 @@ import { ClientDescription } from 'src/client/entities/client-descriptions.entit
       ClientDescription,
       Role,
       PersonalAccessToken,
+      Jobs,
+      ApplicantApplication,
+      
     ]),
 
     MailModule,
+    EmployerModule,
+
 
   ],
 

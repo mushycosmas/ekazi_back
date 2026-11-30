@@ -15,6 +15,7 @@ import { CreateRecruiterEmployerDto } from './dto/create-recruiter-employer.dto'
 import { SanctumGuard } from 'src/auth/guards/sanctum.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Users } from 'src/entities/users.entity';
+import { EmployerJobsService } from 'src/employer/services/employer-jobs.service';
 
 
 
@@ -25,6 +26,7 @@ export class RecruiterEmployersController {
     constructor(
         private readonly recruiterEmployersService:
             RecruiterEmployersService,
+        private readonly employerJobsService: EmployerJobsService,
     ) { }
 
 
@@ -34,7 +36,7 @@ export class RecruiterEmployersController {
 
     @Post()
     async createEmployer(
-         @CurrentUser() user: Users,
+        @CurrentUser() user: Users,
         @Body() dto: CreateRecruiterEmployerDto,
     ) {
 
@@ -56,7 +58,7 @@ export class RecruiterEmployersController {
 
     @Get()
     async getMyEmployers(
-      @CurrentUser() user: Users,
+        @CurrentUser() user: Users,
 
         @Query('page')
         page = 1,
@@ -80,6 +82,52 @@ export class RecruiterEmployersController {
             );
 
     }
+
+    @Get('jobs')
+    myJobs(
+        @CurrentUser() user: Users,
+        @Query('client_id') clientId?: string,
+        @Query('page') page = '1',
+        @Query('limit') limit = '20',
+        @Query('search') search?: string,
+        @Query('industryId') industryId?: string,
+        @Query('status') status?: string,
+    ) {
+        console.log('>>> MY JOBS CONTROLLER REACHED');
+        console.log('>>> client_id:', clientId);
+        console.log('>>> user:', user?.id);
+
+        return this.employerJobsService.myjobs(user, {
+            client_id: clientId ? Number(clientId) : undefined,
+            page: Number(page),
+            limit: Number(limit),
+            search,
+            industryId: industryId ? Number(industryId) : undefined,
+            status: status as
+                | 'active'
+                | 'expired'
+                | 'today'
+                | 'all',
+        });
+    }
+        @Get('jobs/:id')
+        async myJobDetail(
+            @CurrentUser() user: Users,
+    
+            @Param('id', ParseIntPipe)
+            id: number,
+    
+            @Query('client_id')
+            clientId?: string,
+        ) {
+            return this.employerJobsService.myJobDetail(
+                user,
+                id,
+                clientId
+                    ? Number(clientId)
+                    : undefined,
+            );
+        }
 
 
     // =========================================================
@@ -115,7 +163,7 @@ export class RecruiterEmployersController {
 
     @Delete(':clientId')
     async removeEmployer(
-       @CurrentUser() user: Users,
+        @CurrentUser() user: Users,
 
         @Param(
             'clientId',
@@ -134,5 +182,6 @@ export class RecruiterEmployersController {
             );
 
     }
+ 
 
 }

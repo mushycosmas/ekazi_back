@@ -86,6 +86,9 @@ import { NonUserApplication } from 'src/entities/applicants/non-user-application
     EmployerJobsService,
     EmployerDashboardService,
   ],
-  exports: [EmployerService],
+  exports: [
+    EmployerService,
+    EmployerJobsService,
+  ],
 })
 export class EmployerModule { }
