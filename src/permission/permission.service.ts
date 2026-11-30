@@ -120,56 +120,112 @@ export class PermissionService {
     // FIND ALL
     // ==========================================
 
-    async findAll(
-        page: number = 1,
-        limit: number = 20,
-    ) {
+  async findAll(
+    page: number = 1,
+    limit: number = 20,
+    search?: string,
+    guard_name?: string,
+) {
+    page = Math.max(page, 1);
+    limit = Math.min(Math.max(limit, 1), 100);
 
-        page =
-            Math.max(page, 1);
+    const skip = (page - 1) * limit;
 
-        limit =
-            Math.min(
-                Math.max(limit, 1),
-                100,
-            );
+    const qb = this.permissionRepository
+        .createQueryBuilder('permission');
 
-        const skip =
-            (page - 1) * limit;
-
-        const [data, total] =
-            await this.permissionRepository.findAndCount({
-
-                order: {
-                    id: 'DESC',
-                },
-
-                skip,
-
-                take: limit,
-
-            });
-
-        return {
-
-            success: true,
-
-            message:
-                'Permissions retrieved successfully',
-
-            data,
-            total,
-
-            page,
-
-            limit,
-
-            totalPages:
-                Math.ceil(
-                    total / limit,
-                ),
-        };
+    // Search permission name or guard name
+    if (search) {
+        qb.andWhere(
+            `(
+                permission.name LIKE :search
+                OR permission.guard_name LIKE :search
+            )`,
+            {
+                search: `%${search}%`,
+            },
+        );
     }
+
+    // Exact guard_name filter
+    if (guard_name) {
+        qb.andWhere(
+            'permission.guard_name = :guard_name',
+            {
+                guard_name,
+            },
+        );
+    }
+
+    qb.orderBy('permission.id', 'DESC');
+
+    qb.skip(skip);
+    qb.take(limit);
+
+    const [data, total] =
+        await qb.getManyAndCount();
+
+    return {
+        success: true,
+        message: 'Permissions retrieved successfully',
+        data,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+    };
+}
+
+    // async findAll(
+    //     page: number = 1,
+    //     limit: number = 20,
+    // ) {
+
+    //     page =
+    //         Math.max(page, 1);
+
+    //     limit =
+    //         Math.min(
+    //             Math.max(limit, 1),
+    //             100,
+    //         );
+
+    //     const skip =
+    //         (page - 1) * limit;
+
+    //     const [data, total] =
+    //         await this.permissionRepository.findAndCount({
+
+    //             order: {
+    //                 id: 'DESC',
+    //             },
+
+    //             skip,
+
+    //             take: limit,
+
+    //         });
+
+    //     return {
+
+    //         success: true,
+
+    //         message:
+    //             'Permissions retrieved successfully',
+
+    //         data,
+    //         total,
+
+    //         page,
+
+    //         limit,
+
+    //         totalPages:
+    //             Math.ceil(
+    //                 total / limit,
+    //             ),
+    //     };
+    // }
 
     // ==========================================
     // FIND ONE

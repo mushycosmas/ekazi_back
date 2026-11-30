@@ -50,32 +50,59 @@ export class PermissionController {
     // ==========================================
     // FIND ALL
     // ==========================================
+@Get()
+@UseGuards(SanctumGuard)
+findAll(
+    @Query(
+        'page',
+        new DefaultValuePipe(1),
+        ParseIntPipe,
+    )
+    page: number,
 
-    @Get()
-    @UseGuards(SanctumGuard)
-    findAll(
+    @Query(
+        'limit',
+        new DefaultValuePipe(20),
+        ParseIntPipe,
+    )
+    limit: number,
 
-        @Query(
-            'page',
-            new DefaultValuePipe(1),
-            ParseIntPipe,
-        )
-        page: number,
+    @Query('search') search?: string,
 
-        @Query(
-            'limit',
-            new DefaultValuePipe(20),
-            ParseIntPipe,
-        )
-        limit: number,
+    @Query('guard_name') guard_name?: string,
+) {
+    return this.permissionService.findAll(
+        page,
+        limit,
+        search,
+        guard_name,
+    );
+}
+    // @Get()
+    // @UseGuards(SanctumGuard)
+    // findAll(
 
-    ) {
+    //     @Query(
+    //         'page',
+    //         new DefaultValuePipe(1),
+    //         ParseIntPipe,
+    //     )
+    //     page: number,
 
-        return this.permissionService.findAll(
-            page,
-            limit,
-        );
-    }
+    //     @Query(
+    //         'limit',
+    //         new DefaultValuePipe(20),
+    //         ParseIntPipe,
+    //     )
+    //     limit: number,
+
+    // ) {
+
+    //     return this.permissionService.findAll(
+    //         page,
+    //         limit,
+    //     );
+    // }
 
     // ==========================================
     // FIND ONE
