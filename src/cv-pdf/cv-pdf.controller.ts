@@ -61,16 +61,16 @@ export class CvPdfController {
      *
      * POST /api/applicant/cover-letter/pdf
      */
-    @Post('cover-letter/pdf')
-    @UseGuards(SanctumGuard)
-    async createCoverLetterPdf(
-        @Body() dto: CreateCoverLetterPdfDto,
-    ) {
-        return this.cvPdfService.createCoverLetterPdf({
-            name: dto.name,
-            applicantId: Number(dto.applicantId),
-        });
-    }
+    // @Post('cover-letter/pdf')
+    // @UseGuards(SanctumGuard)
+    // async createCoverLetterPdf(
+    //     @Body() dto: CreateCoverLetterPdfDto,
+    // ) {
+    //     return this.cvPdfService.createCoverLetterPdf({
+    //         name: dto.name,
+    //         applicantId: Number(dto.applicantId),
+    //     });
+    // }
     /**
      * Download generated Cover Letter PDF
      *
