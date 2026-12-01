@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -31,11 +31,18 @@ export class CvPdfService {
     ) { }
 
 
-async createPdf({
+ async createPdf({
     template,
     name,
     applicantId,
-}: CreateCvPdfInput) {
+    watermark = true,
+    logoBase64 = '',
+    watermarkBase64 = '',
+}: CreateCvPdfInput & {
+    watermark?: boolean;
+    logoBase64?: string;
+    watermarkBase64?: string;
+}) {
     if (!template || !name || !applicantId) {
         throw new Error(
             'Missing template, name, or applicantId',
@@ -58,21 +65,10 @@ async createPdf({
 
         /**
          * --------------------------------------------------
-         * Frontend sends the complete HTML content.
-         *
-         * DO NOT:
-         * - use /cv/print/${template}
-         * - add <base>
-         * - modify the frontend CV HTML
-         *
-         * The old cvbuilder_backend used the same approach:
-         * page.setContent(html)
+         * Browser logs
          * --------------------------------------------------
          */
 
-        /**
-         * Browser console logging
-         */
         page.on('console', (message) => {
             console.log(
                 `[CV BROWSER ${message.type()}]`,
@@ -80,9 +76,6 @@ async createPdf({
             );
         });
 
-        /**
-         * Browser JavaScript errors
-         */
         page.on('pageerror', (error) => {
             console.error(
                 '[CV PAGE ERROR]',
@@ -90,9 +83,6 @@ async createPdf({
             );
         });
 
-        /**
-         * Failed network requests
-         */
         page.on('requestfailed', (request) => {
             console.error(
                 '[CV REQUEST FAILED]',
@@ -103,12 +93,10 @@ async createPdf({
 
         /**
          * --------------------------------------------------
-         * Set applicant ID
+         * Applicant ID
          * --------------------------------------------------
-         *
-         * Keep this because the previous PDF service
-         * stored applicantId in localStorage.
          */
+
         await page.addInitScript(
             (id: number) => {
                 localStorage.setItem(
@@ -121,12 +109,56 @@ async createPdf({
 
         /**
          * --------------------------------------------------
+         * Watermark CSS
+         * --------------------------------------------------
+         */
+
+        const watermarkStyle =
+            watermark && watermarkBase64
+                ? `
+                    body::after {
+                        content: "";
+                        position: fixed;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        width: 1200px;
+                        height: 100%;
+                        background-image: url("${watermarkBase64}");
+                        background-repeat: no-repeat;
+                        background-size: contain;
+                        background-position: center;
+                        opacity: 0.07;
+                        pointer-events: none;
+                        z-index: 9999;
+                    }
+                `
+                : watermark
+                    ? `
+                        body::after {
+                            content: "ekazi.co.tz";
+                            position: fixed;
+                            top: 50%;
+                            left: 50%;
+                            transform: translate(-50%, -50%);
+                            font-size: 72px;
+                            font-weight: 700;
+                            color: #000;
+                            opacity: 0.06;
+                            pointer-events: none;
+                            z-index: 9999;
+                            white-space: nowrap;
+                            font-family: Helvetica Neue, Arial, sans-serif;
+                        }
+                    `
+                    : '';
+
+        /**
+         * --------------------------------------------------
          * File name
          * --------------------------------------------------
-         *
-         * template is HTML, so DON'T put template
-         * inside the filename.
          */
+
         const sanitizedName = sanitize(name);
 
         const fileName =
@@ -134,14 +166,21 @@ async createPdf({
 
         /**
          * --------------------------------------------------
-         * PDF storage directory
+         * PDF directory
          * --------------------------------------------------
          */
+
         const fileDir = path.join(
             process.cwd(),
             'uploads',
             'files',
         );
+
+        if (!fs.existsSync(fileDir)) {
+            fs.mkdirSync(fileDir, {
+                recursive: true,
+            });
+        }
 
         const filePath = path.join(
             fileDir,
@@ -149,53 +188,110 @@ async createPdf({
         );
 
         /**
-         * Create directory if it doesn't exist.
-         */
-        if (!fs.existsSync(fileDir)) {
-            fs.mkdirSync(fileDir, {
-                recursive: true,
-            });
-        }
-
-        /**
          * --------------------------------------------------
-         * Render EXACT HTML received from frontend
+         * Render complete CV HTML
          * --------------------------------------------------
          *
-         * No HTML is generated or modified here.
+         * template = complete HTML received
+         * from frontend.
          */
+
         await page.setContent(
-            template,
+            `
+            <!DOCTYPE html>
+
+            <html>
+                <head>
+
+                    <meta charset="utf-8" />
+
+                    <style>
+
+                        * {
+                            box-sizing: border-box;
+                            margin: 0;
+                            padding: 0;
+                        }
+
+                        body {
+                            font-family: sans-serif;
+                            background: #fff;
+                        }
+
+                        ${watermarkStyle}
+
+                        /* Prevent content splitting */
+                        p,
+                        li,
+                        h1,
+                        h2,
+                        h3,
+                        h4 {
+                            break-inside: avoid;
+                            page-break-inside: avoid;
+                        }
+
+                        .experience-item,
+                        .education-item,
+                        .referee-item,
+                        .cv-section {
+                            break-inside: avoid;
+                            page-break-inside: avoid;
+                        }
+
+                        h2,
+                        h3,
+                        h4 {
+                            break-after: avoid;
+                            page-break-after: avoid;
+                        }
+
+                    </style>
+
+                </head>
+
+                <body>
+
+                    ${template}
+
+                </body>
+
+            </html>
+            `,
             {
                 waitUntil: 'domcontentloaded',
             },
         );
 
         /**
-         * Give browser time to finish rendering.
+         * --------------------------------------------------
+         * Allow rendering
+         * --------------------------------------------------
          */
+
         await page.waitForTimeout(1000);
 
         /**
          * --------------------------------------------------
          * Wait for images
          * --------------------------------------------------
-         *
-         * This prevents the PDF from being generated
-         * before frontend images finish loading.
          */
+
         await page.evaluate(async () => {
+
             const images =
                 Array.from(document.images);
 
             await Promise.all(
                 images.map((image) => {
+
                     if (image.complete) {
                         return Promise.resolve();
                     }
 
                     return new Promise<void>(
                         (resolve) => {
+
                             image.addEventListener(
                                 'load',
                                 () => resolve(),
@@ -207,17 +303,21 @@ async createPdf({
                                 () => resolve(),
                                 { once: true },
                             );
+
                         },
                     );
+
                 }),
             );
+
         });
 
         /**
          * --------------------------------------------------
-         * Validate rendered content
+         * Validate rendered CV
          * --------------------------------------------------
          */
+
         const bodyText =
             await page.locator('body').innerText();
 
@@ -227,7 +327,7 @@ async createPdf({
         );
 
         console.log(
-            'Rendered body length:',
+            'Rendered CV body length:',
             bodyText.length,
         );
 
@@ -239,23 +339,80 @@ async createPdf({
 
         /**
          * --------------------------------------------------
-         * Use screen media
+         * Print media
          * --------------------------------------------------
          *
-         * Same behavior as the old pdf.service.js.
+         * Same behavior as old CV Builder.
          */
+
         await page.emulateMedia({
-            media: 'screen',
+            media: 'print',
         });
+
+        /**
+         * --------------------------------------------------
+         * Footer
+         * --------------------------------------------------
+         */
+
+        const footerHtml = watermark
+            ? `
+                <div style="
+                    width: 100%;
+                    padding: 6px 52px;
+                    border-top: 1px solid #e5e7eb;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 9px;
+                    color: #9ca3af;
+                    font-family: Helvetica Neue, Arial, sans-serif;
+                    box-sizing: border-box;
+                ">
+
+                    <span>
+                        Powered by ekazi
+                    </span>
+
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                        gap:6px;
+                    ">
+
+                        ${
+                            logoBase64
+                                ? `
+                                    <img
+                                        src="${logoBase64}"
+                                        style="
+                                            height:12px;
+                                            object-fit:contain;
+                                        "
+                                    />
+                                `
+                                : `
+                                    <span style="
+                                        font-weight:600;
+                                        color:#6b7280;
+                                    ">
+                                        ekazi
+                                    </span>
+                                `
+                        }
+
+                    </div>
+
+                </div>
+            `
+            : '<span></span>';
 
         /**
          * --------------------------------------------------
          * Generate PDF
          * --------------------------------------------------
-         *
-         * Keep the PDF configuration compatible
-         * with the old CV Builder.
          */
+
         await page.pdf({
             path: filePath,
 
@@ -263,11 +420,15 @@ async createPdf({
 
             printBackground: true,
 
-            preferCSSPageSize: true,
+            displayHeaderFooter: true,
+
+            headerTemplate: '<span></span>',
+
+            footerTemplate: footerHtml,
 
             margin: {
                 top: '10mm',
-                bottom: '10mm',
+                bottom: '18mm',
                 left: '0mm',
                 right: '0mm',
             },
@@ -275,9 +436,10 @@ async createPdf({
 
         /**
          * --------------------------------------------------
-         * Verify generated PDF
+         * Verify PDF
          * --------------------------------------------------
          */
+
         if (!fs.existsSync(filePath)) {
             throw new Error(
                 'PDF file was not generated',
@@ -294,7 +456,7 @@ async createPdf({
         }
 
         console.log(
-            'CV PDF generated successfully:',
+            'CV PDF generated:',
             filePath,
         );
 
@@ -306,37 +468,44 @@ async createPdf({
 
         /**
          * --------------------------------------------------
-         * Public file URL
+         * Public URL
          * --------------------------------------------------
          */
+
         const fileUrl =
             `https://backend.ekazi.co.tz/api/applicant/cv/pdf/` +
             encodeURIComponent(fileName);
 
         /**
          * --------------------------------------------------
-         * Save PDF information to database
+         * Save to cv_pdf
          * --------------------------------------------------
          */
+
         const cvPdf =
             this.cvPdfRepository.create({
-                applicant_id: applicantId,
 
-                /**
-                 * Store the ORIGINAL HTML
-                 * received from frontend.
-                 */
-                template,
+                applicant_id:
+                    applicantId,
 
-                file_name: fileName,
+                template:
+                    template,
 
-                file_path: filePath,
+                file_name:
+                    fileName,
 
-                file_url: fileUrl,
+                file_path:
+                    filePath,
 
-                mime_type: 'application/pdf',
+                file_url:
+                    fileUrl,
 
-                file_size: stats.size,
+                mime_type:
+                    'application/pdf',
+
+                file_size:
+                    stats.size,
+
             });
 
         const savedCvPdf =
@@ -344,63 +513,117 @@ async createPdf({
                 cvPdf,
             );
 
+        console.log(
+            'CV PDF saved to database:',
+            savedCvPdf.id,
+        );
+
         /**
          * --------------------------------------------------
-         * Response
+         * Return
          * --------------------------------------------------
          */
+
         return {
+
             success: true,
 
             message:
                 'CV PDF generated and saved successfully',
 
             data: {
-                id: savedCvPdf.id,
 
-                applicantId,
+                id:
+                    savedCvPdf.id,
 
-                template,
+                applicant_id:
+                    applicantId,
 
-                fileName,
+                file_name:
+                    fileName,
 
-                fileSize: stats.size,
+                file_path:
+                    filePath,
 
-                link: fileUrl,
+                file_url:
+                    fileUrl,
+
+                mime_type:
+                    'application/pdf',
+
+                file_size:
+                    stats.size,
+
+                link:
+                    fileUrl,
+
             },
         };
+
     } catch (error) {
+
         console.error(
-            'CV PDF generation error:',
+            'PDF generation error:',
             error,
         );
 
         console.error(
-            'CV PDF error message:',
+            'MESSAGE:',
             error?.message,
         );
 
         console.error(
-            'CV PDF error stack:',
+            'STACK:',
             error?.stack,
         );
 
         throw error;
+
     } finally {
-        /**
-         * Close page
-         */
+
         if (page) {
-            await page.close().catch(() => {});
+            await page
+                .close()
+                .catch(() => {});
         }
 
-        /**
-         * Close browser
-         */
-        await browser.close().catch(() => {});
+        await browser
+            .close()
+            .catch(() => {});
     }
 }
 
+async getCvPdf(applicantId: number) {
+    const cv = await this.cvPdfRepository.findOne({
+        where: {
+            applicant_id: applicantId,
+        },
+        order: {
+            id: 'DESC',
+        },
+    });
+
+    if (!cv) {
+        throw new NotFoundException(
+            `CV PDF not found for applicant ${applicantId}`,
+        );
+    }
+
+    return {
+        success: true,
+        message: 'CV PDF retrieved successfully',
+        data: {
+            id: cv.id,
+            applicant_id: cv.applicant_id,
+            template: cv.template,
+            file_name: cv.file_name,
+            file_url: cv.file_url,
+            file_path: cv.file_path,
+            mime_type: cv.mime_type,
+            file_size: cv.file_size,
+        },
+    };
+}
     // async createPdf({
     //     template,
     //     name,

@@ -14,6 +14,8 @@ import { CvPdfService } from './cv-pdf.service';
 import { CreateCvPdfDto } from './dto/create-cv-pdf.dto';
 import { SanctumGuard } from 'src/auth/guards/sanctum.guard';
 import { CreateCoverLetterPdfDto } from './dto/create-cover-letter-pdf.dto';
+import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { Users } from 'src/entities/users.entity';
 
 @Controller('applicant')
 export class CvPdfController {
@@ -27,13 +29,13 @@ export class CvPdfController {
      *
      * POST /api/applicant/cv/pdf
      */
-    @Post('cv/pdf')
-    @UseGuards(SanctumGuard)
-    async createPdf(
-        @Body() dto: CreateCvPdfDto,
-    ) {
-        return this.cvPdfService.createPdf(dto);
-    }
+    // @Post('cv/pdf')
+    // @UseGuards(SanctumGuard)
+    // async createPdf(
+    //     @Body() dto: CreateCvPdfDto,
+    // ) {
+    //     return this.cvPdfService.createPdf(dto);
+    // }
 
     /**
      * Download generated CV PDF
@@ -54,6 +56,68 @@ export class CvPdfController {
             filePath,
             fileName,
         );
+    }
+    @Post('cv/pdf')
+    @UseGuards(SanctumGuard)
+    async generatePdf(
+        @Body()
+        body: {
+            template: string;
+            name: string;
+            applicantId?: number;
+            watermark?: boolean;
+            logoBase64?: string;
+            watermarkBase64?: string;
+        },
+    ) {
+
+        /**
+         * Use current logged-in applicant
+         * if applicantId is not supplied.
+         */
+        const applicantId =
+            body.applicantId;
+
+        if (!body.template) {
+            return {
+                success: false,
+                message: 'CV HTML template is required',
+            };
+        }
+
+        if (!body.name) {
+            return {
+                success: false,
+                message: 'CV name is required',
+            };
+        }
+
+        if (!applicantId) {
+            return {
+                success: false,
+                message:
+                    'Applicant ID could not be determined',
+            };
+        }
+
+        return this.cvPdfService.createPdf({
+            template: body.template,
+
+            name: body.name,
+
+            applicantId: Number(
+                applicantId,
+            ),
+
+            watermark:
+                body.watermark ?? true,
+
+            logoBase64:
+                body.logoBase64 ?? '',
+
+            watermarkBase64:
+                body.watermarkBase64 ?? '',
+        });
     }
 
     /**
