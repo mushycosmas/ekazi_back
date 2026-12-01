@@ -9,7 +9,7 @@ import {
     ValidationPipe,
     BadRequestException,
 } from '@nestjs/common';
- 
+
 
 import {
     join,
@@ -30,6 +30,20 @@ async function bootstrap() {
             },
         );
 
+    // =====================================================
+    // REQUEST BODY LIMIT
+    // =====================================================
+    // Required because CV HTML + Base64 images can be large.
+    app.useBodyParser('json', {
+        limit: '10mb',
+    });
+
+    app.useBodyParser('urlencoded', {
+        limit: '10mb',
+        extended: true,
+    });
+
+
 
     app.setGlobalPrefix(
         'api',
@@ -47,7 +61,7 @@ async function bootstrap() {
             'https://ekazi.co.tz',
 
             'http://localhost:3000',
-            
+
             'https://test.ekazi.co.tz',
 
             'https://www.ekazi.co.tz'
