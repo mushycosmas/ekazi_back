@@ -3,6 +3,7 @@ import {
     Controller,
     Get,
     Param,
+    ParseIntPipe,
     Post,
     Res,
     UseGuards,
@@ -24,8 +25,8 @@ export class CvPdfController {
         private readonly cvPdfService: CvPdfService,
     ) { }
 
-    
-     
+
+
     @Get('cv/pdf/:fileName')
     async downloadFile(
         @Param('fileName') fileName: string,
@@ -105,7 +106,7 @@ export class CvPdfController {
                 body.watermarkBase64 ?? '',
         });
     }
-     @Post('cover-letter/pdf')
+    @Post('cover-letter/pdf')
     @UseGuards(SanctumGuard)
     async generateCoverLetterPdf(
         @Body()
@@ -168,8 +169,8 @@ export class CvPdfController {
         });
     }
 
-  
-     
+
+
     @Get('cover-letter/pdf/:fileName')
     async downloadCoverLetter(
         @Param('fileName') fileName: string,
@@ -185,4 +186,39 @@ export class CvPdfController {
             fileName,
         );
     }
+    /**
+    * ==========================================
+    * DOWNLOAD CURRENT USER CV PDF
+    *
+    * GET /api/applicant/cv/pdf
+    * ==========================================
+    */
+    @Get('cv/pdf')
+    @UseGuards(SanctumGuard)
+    async downloadCvPdf(
+        @CurrentUser() user: Users,
+    ) {
+        const applicantId = Number(user.id);
+
+        return this.cvPdfService.downloadCvPdf(applicantId);
+    }
+
+
+    /**
+     * ==========================================
+     * DOWNLOAD CURRENT USER COVER LETTER PDF
+     *
+     * GET /api/applicant/cover-letter/pdf
+     * ==========================================
+     */
+    @Get('cover-letter/pdf')
+    @UseGuards(SanctumGuard)
+    async downloadCoverLetterPdf(
+        @CurrentUser() user: Users,
+    ) {
+        const applicantId = Number(user.id);
+
+        return this.cvPdfService.downloadCoverLetterPdf(applicantId);
+    }
+
 }
