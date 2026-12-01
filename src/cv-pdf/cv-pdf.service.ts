@@ -488,8 +488,7 @@ export class CvPdfService {
                 applicant_id:
                     applicantId,
 
-                template:
-                    template,
+                template:name,
 
                 file_name:
                     fileName,
