@@ -1,4 +1,4 @@
- import {
+import {
     IsInt,
     IsNotEmpty,
     IsString,
@@ -6,7 +6,9 @@
 
 export class CreateCoverLetterPdfDto {
 
-  git 
+    @IsString()
+    @IsNotEmpty()
+    template: string;
 
     @IsString()
     @IsNotEmpty()

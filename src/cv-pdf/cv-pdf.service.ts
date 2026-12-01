@@ -623,329 +623,462 @@ async getCvPdf(applicantId: number) {
         },
     };
 }
-    // async createPdf({
-    //     template,
-    //     name,
-    //     applicantId,
-    // }: CreateCvPdfInput) {
+  
+async createCoverLetterPdf({
+    template,
+    name,
+    applicantId,
+    watermark = true,
+    logoBase64 = '',
+    watermarkBase64 = '',
+}: CreateCvPdfInput & {
+    watermark?: boolean;
+    logoBase64?: string;
+    watermarkBase64?: string;
+}) {
+    if (!template || !name || !applicantId) {
+        throw new Error(
+            'Missing template, name, or applicantId',
+        );
+    }
 
-    //     if (!template || !name || !applicantId) {
-    //         throw new Error(
-    //             'Missing template, name, or applicantId',
-    //         );
-    //     }
+    const browser = await chromium.launch({
+        headless: true,
+        args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+        ],
+    });
 
-    //     const browser = await chromium.launch({
-    //         headless: true,
-    //         args: [
-    //             '--no-sandbox',
-    //             '--disable-setuid-sandbox',
-    //             '--disable-dev-shm-usage',
-    //         ],
-    //     });
+    let page;
 
-    //     try {
-
-    //         const page = await browser.newPage();
-
-    //         const url =
-    //             `https://ekazi.co.tz/cv/print/${template}` +
-    //             `?applicantId=${encodeURIComponent(
-    //                 String(applicantId),
-    //             )}`;
-
-    //         const sanitizedName = sanitize(name);
-
-    //         const fileName =
-    //             `${sanitizedName}_${template}_${Date.now()}.pdf`;
-
-    //         /**
-    //          * Physical directory
-    //          *
-    //          * uploads/files/
-    //          */
-    //         const fileDir = path.join(
-    //             process.cwd(),
-    //             'uploads',
-    //             'files',
-    //         );
-
-    //         const filePath = path.join(
-    //             fileDir,
-    //             fileName,
-    //         );
-
-    //         /**
-    //          * Create directory
-    //          */
-    //         if (!fs.existsSync(fileDir)) {
-    //             fs.mkdirSync(fileDir, {
-    //                 recursive: true,
-    //             });
-    //         }
-
-    //         /**
-    //          * Set applicant ID
-    //          * before page loads.
-    //          */
-    //         await page.addInitScript(
-    //             (id: number) => {
-    //                 localStorage.setItem(
-    //                     'applicantId',
-    //                     String(id),
-    //                 );
-    //             },
-    //             applicantId,
-    //         );
-
-    //         /**
-    //          * Load CV
-    //          */
-    //         await page.goto(url, {
-    //             waitUntil: 'networkidle',
-    //             timeout: 60000,
-    //         });
-
-    //         /**
-    //          * Wait for CV rendering
-    //          */
-    //         await page.waitForTimeout(3000);
-
-    //         await page.emulateMedia({
-    //             media: 'screen',
-    //         });
-
-    //         /**
-    //          * Generate PDF
-    //          */
-    //         await page.pdf({
-    //             path: filePath,
-    //             format: 'A4',
-    //             printBackground: true,
-    //             preferCSSPageSize: true,
-    //             margin: {
-    //                 top: '10mm',
-    //                 bottom: '10mm',
-    //                 left: '10mm',
-    //                 right: '10mm',
-    //             },
-    //         });
-
-    //         /**
-    //          * Check generated file
-    //          */
-    //         if (!fs.existsSync(filePath)) {
-    //             throw new Error(
-    //                 'PDF file was not generated',
-    //             );
-    //         }
-
-    //         /**
-    //          * Get file size
-    //          */
-    //         const stats =
-    //             fs.statSync(filePath);
-
-    //         /**
-    //          * Public API URL
-    //          */
-    //         const fileUrl =
-    //             `https://backend.ekazi.co.tz/api/applicant/cv/pdf/` +
-    //             encodeURIComponent(fileName);
-
-    //         /**
-    //          * Save PDF metadata in database
-    //          */
-    //         const cvPdf =
-    //             this.cvPdfRepository.create({
-    //                 applicant_id: applicantId,
-    //                 template,
-    //                 file_name: fileName,
-    //                 file_path: filePath,
-    //                 file_url: fileUrl,
-    //                 mime_type: 'application/pdf',
-    //                 file_size: stats.size,
-    //             });
-
-    //         const savedCvPdf =
-    //             await this.cvPdfRepository.save(
-    //                 cvPdf,
-    //             );
-
-    //         /**
-    //          * Return result
-    //          */
-    //         return {
-    //             success: true,
-
-    //             message:
-    //                 'CV PDF generated and saved successfully',
-
-    //             data: {
-    //                 id: savedCvPdf.id,
-    //                 applicantId,
-    //                 template,
-    //                 fileName,
-    //                 fileSize: stats.size,
-    //                 link: fileUrl,
-    //             },
-    //         };
-
-    //     } finally {
-
-    //         await browser.close();
-
-    //     }
-    // }
-
-
-    async createCoverLetterPdf({
-        name,
-        applicantId,
-    }: CreateCoverLetterPdfDto) {
+    try {
+        page = await browser.newPage();
 
         /**
-         * Validate input
+         * --------------------------------------------------
+         * Browser logs
+         * --------------------------------------------------
          */
-        if (!name || !applicantId) {
+
+        page.on('console', (message) => {
+            console.log(
+                `[CV BROWSER ${message.type()}]`,
+                message.text(),
+            );
+        });
+
+        page.on('pageerror', (error) => {
+            console.error(
+                '[CV PAGE ERROR]',
+                error,
+            );
+        });
+
+        page.on('requestfailed', (request) => {
+            console.error(
+                '[CV REQUEST FAILED]',
+                request.url(),
+                request.failure()?.errorText,
+            );
+        });
+
+        /**
+         * --------------------------------------------------
+         * Applicant ID
+         * --------------------------------------------------
+         */
+
+        await page.addInitScript(
+            (id: number) => {
+                localStorage.setItem(
+                    'applicantId',
+                    String(id),
+                );
+            },
+            applicantId,
+        );
+
+        /**
+         * --------------------------------------------------
+         * Watermark CSS
+         * --------------------------------------------------
+         */
+
+        const watermarkStyle =
+            watermark && watermarkBase64
+                ? `
+                    body::after {
+                        content: "";
+                        position: fixed;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        width: 1200px;
+                        height: 100%;
+                        background-image: url("${watermarkBase64}");
+                        background-repeat: no-repeat;
+                        background-size: contain;
+                        background-position: center;
+                        opacity: 0.07;
+                        pointer-events: none;
+                        z-index: 9999;
+                    }
+                `
+                : watermark
+                    ? `
+                        body::after {
+                            content: "ekazi.co.tz";
+                            position: fixed;
+                            top: 50%;
+                            left: 50%;
+                            transform: translate(-50%, -50%);
+                            font-size: 72px;
+                            font-weight: 700;
+                            color: #000;
+                            opacity: 0.06;
+                            pointer-events: none;
+                            z-index: 9999;
+                            white-space: nowrap;
+                            font-family: Helvetica Neue, Arial, sans-serif;
+                        }
+                    `
+                    : '';
+
+        /**
+         * --------------------------------------------------
+         * File name
+         * --------------------------------------------------
+         */
+
+        const sanitizedName = sanitize(name);
+
+        const fileName =
+            `${sanitizedName}_cv_${Date.now()}.pdf`;
+
+        /**
+         * --------------------------------------------------
+         * PDF directory
+         * --------------------------------------------------
+         */
+
+        const fileDir = path.join(
+            process.cwd(),
+            'uploads',
+            'files',
+        );
+
+        if (!fs.existsSync(fileDir)) {
+            fs.mkdirSync(fileDir, {
+                recursive: true,
+            });
+        }
+
+        const filePath = path.join(
+            fileDir,
+            fileName,
+        );
+
+        /**
+         * --------------------------------------------------
+         * Render complete CV HTML
+         * --------------------------------------------------
+         *
+         * template = complete HTML received
+         * from frontend.
+         */
+
+        await page.setContent(
+            `
+            <!DOCTYPE html>
+
+            <html>
+                <head>
+
+                    <meta charset="utf-8" />
+
+                    <style>
+
+                        * {
+                            box-sizing: border-box;
+                            margin: 0;
+                            padding: 0;
+                        }
+
+                        body {
+                            font-family: sans-serif;
+                            background: #fff;
+                        }
+
+                        ${watermarkStyle}
+
+                        /* Prevent content splitting */
+                        p,
+                        li,
+                        h1,
+                        h2,
+                        h3,
+                        h4 {
+                            break-inside: avoid;
+                            page-break-inside: avoid;
+                        }
+
+                        .experience-item,
+                        .education-item,
+                        .referee-item,
+                        .cv-section {
+                            break-inside: avoid;
+                            page-break-inside: avoid;
+                        }
+
+                        h2,
+                        h3,
+                        h4 {
+                            break-after: avoid;
+                            page-break-after: avoid;
+                        }
+
+                    </style>
+
+                </head>
+
+                <body>
+
+                    ${template}
+
+                </body>
+
+            </html>
+            `,
+            {
+                waitUntil: 'domcontentloaded',
+            },
+        );
+
+        /**
+         * --------------------------------------------------
+         * Allow rendering
+         * --------------------------------------------------
+         */
+
+        await page.waitForTimeout(1000);
+
+        /**
+         * --------------------------------------------------
+         * Wait for images
+         * --------------------------------------------------
+         */
+
+        await page.evaluate(async () => {
+
+            const images =
+                Array.from(document.images);
+
+            await Promise.all(
+                images.map((image) => {
+
+                    if (image.complete) {
+                        return Promise.resolve();
+                    }
+
+                    return new Promise<void>(
+                        (resolve) => {
+
+                            image.addEventListener(
+                                'load',
+                                () => resolve(),
+                                { once: true },
+                            );
+
+                            image.addEventListener(
+                                'error',
+                                () => resolve(),
+                                { once: true },
+                            );
+
+                        },
+                    );
+
+                }),
+            );
+
+        });
+
+        /**
+         * --------------------------------------------------
+         * Validate rendered CV
+         * --------------------------------------------------
+         */
+
+        const bodyText =
+            await page.locator('body').innerText();
+
+        console.log(
+            'CV HTML length:',
+            template.length,
+        );
+
+        console.log(
+            'Rendered CV body length:',
+            bodyText.length,
+        );
+
+        if (!bodyText.trim()) {
             throw new Error(
-                'Missing name or applicantId',
+                'CV HTML template rendered empty content',
             );
         }
 
-        const browser = await chromium.launch({
-            headless: true,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-            ],
+        /**
+         * --------------------------------------------------
+         * Print media
+         * --------------------------------------------------
+         *
+         * Same behavior as old CV Builder.
+         */
+
+        await page.emulateMedia({
+            media: 'print',
         });
 
-        try {
+        /**
+         * --------------------------------------------------
+         * Footer
+         * --------------------------------------------------
+         */
 
-            const page = await browser.newPage();
+        const footerHtml = watermark
+            ? `
+                <div style="
+                    width: 100%;
+                    padding: 6px 52px;
+                    border-top: 1px solid #e5e7eb;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 9px;
+                    color: #9ca3af;
+                    font-family: Helvetica Neue, Arial, sans-serif;
+                    box-sizing: border-box;
+                ">
 
-            /**
-             * Cover Letter print URL
-             */
-            const url =
-                `https://ekazi.co.tz/cover-letter/print` +
-                `?applicantId=${encodeURIComponent(
-                    String(applicantId),
-                )}`;
+                    <span>
+                        Powered by ekazi
+                    </span>
 
-            /**
-             * Sanitize applicant name
-             */
-            const sanitizedName = sanitize(name);
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                        gap:6px;
+                    ">
 
-            /**
-             * Generate unique file name
-             */
-            const fileName =
-                `${sanitizedName}_cover_letter_${Date.now()}.pdf`;
+                        ${
+                            logoBase64
+                                ? `
+                                    <img
+                                        src="${logoBase64}"
+                                        style="
+                                            height:12px;
+                                            object-fit:contain;
+                                        "
+                                    />
+                                `
+                                : `
+                                    <span style="
+                                        font-weight:600;
+                                        color:#6b7280;
+                                    ">
+                                        ekazi
+                                    </span>
+                                `
+                        }
 
-            /**
-             * Physical directory
-             */
-            const fileDir = path.join(
-                process.cwd(),
-                'uploads',
-                'files',
+                    </div>
+
+                </div>
+            `
+            : '<span></span>';
+
+        /**
+         * --------------------------------------------------
+         * Generate PDF
+         * --------------------------------------------------
+         */
+
+        await page.pdf({
+            path: filePath,
+
+            format: 'A4',
+
+            printBackground: true,
+
+            displayHeaderFooter: true,
+
+            headerTemplate: '<span></span>',
+
+            footerTemplate: footerHtml,
+
+            margin: {
+                top: '10mm',
+                bottom: '18mm',
+                left: '0mm',
+                right: '0mm',
+            },
+        });
+
+        /**
+         * --------------------------------------------------
+         * Verify PDF
+         * --------------------------------------------------
+         */
+
+        if (!fs.existsSync(filePath)) {
+            throw new Error(
+                'PDF file was not generated',
             );
+        }
 
-            const filePath = path.join(
-                fileDir,
-                fileName,
+        const stats =
+            fs.statSync(filePath);
+
+        if (stats.size <= 0) {
+            throw new Error(
+                'Generated PDF is empty',
             );
+        }
 
-            /**
-             * Create directory if it does not exist
-             */
-            if (!fs.existsSync(fileDir)) {
-                fs.mkdirSync(fileDir, {
-                    recursive: true,
-                });
-            }
+        console.log(
+            'CV PDF generated:',
+            filePath,
+        );
 
-            /**
-             * Set applicant ID before page loads
-             */
-            await page.addInitScript(
-                (id: number) => {
-                    localStorage.setItem(
-                        'applicantId',
-                        String(id),
-                    );
-                },
-                applicantId,
-            );
+        console.log(
+            'PDF size:',
+            stats.size,
+            'bytes',
+        );
 
-            /**
-             * Load Cover Letter page
-             */
-            await page.goto(url, {
-                waitUntil: 'networkidle',
-                timeout: 60000,
-            });
+        /**
+         * --------------------------------------------------
+         * Public URL
+         * --------------------------------------------------
+         */
 
-            /**
-             * Wait for frontend rendering
-             */
-            await page.waitForTimeout(3000);
+        const fileUrl =
+            `https://backend.ekazi.co.tz/api/applicant/cover-letter/pdf/` +
+            encodeURIComponent(fileName);
 
-            /**
-             * Use screen CSS
-             */
-            await page.emulateMedia({
-                media: 'screen',
-            });
+        /**
+         * --------------------------------------------------
+         * Save to cover letterpdf
+         * --------------------------------------------------
+         */
 
-            /**
-             * Generate PDF
-             */
-            await page.pdf({
-                path: filePath,
-                format: 'A4',
-                printBackground: true,
-                preferCSSPageSize: true,
-
-                margin: {
-                    top: '10mm',
-                    bottom: '10mm',
-                    left: '10mm',
-                    right: '10mm',
-                },
-            });
-
-            /**
-             * Check generated file
-             */
-            if (!fs.existsSync(filePath)) {
-                throw new Error(
-                    'Cover Letter PDF was not generated',
-                );
-            }
-
-            /**
-             * Get file size
-             */
-            const stats = fs.statSync(filePath);
-
-            /**
-             * Public download URL
-             */
-            const fileUrl =
-                `https://backend.ekazi.co.tz/api/applicant/cover-letter/pdf/` +
-                encodeURIComponent(fileName);
-
-            /**
-             * Save PDF metadata to database
-             */
-            const coverLetterPdf =
+         const coverLetterPdf =
                 this.coverLetterPdfRepository.create({
                     applicant_id: applicantId,
+                    template:name,
                     file_name: fileName,
                     file_path: filePath,
                     file_url: fileUrl,
@@ -958,32 +1091,87 @@ async getCvPdf(applicantId: number) {
                     coverLetterPdf,
                 );
 
-            /**
-             * Return result
-             */
-            return {
-                success: true,
+        console.log(
+            'Cover Letter PDF saved to database:',
+            savedCoverLetterPdf.id,
+        );
 
-                message:
-                    'Cover Letter PDF generated and saved successfully',
+        /**
+         * --------------------------------------------------
+         * Return
+         * --------------------------------------------------
+         */
 
-                data: {
-                    id: savedCoverLetterPdf.id,
+        return {
+
+            success: true,
+
+            message:
+                'Cover Letter PDF generated and saved successfully',
+
+            data: {
+
+                id:
+                    savedCoverLetterPdf.id,
+
+                applicant_id:
                     applicantId,
+
+                file_name:
                     fileName,
+
+                file_path:
                     filePath,
-                    fileSize: stats.size,
-                    link: fileUrl,
-                },
-            };
 
-        } finally {
+                file_url:
+                    fileUrl,
 
-            await browser.close();
+                mime_type:
+                    'application/pdf',
 
+                file_size:
+                    stats.size,
+
+                link:
+                    fileUrl,
+
+            },
+        };
+
+    } catch (error) {
+
+        console.error(
+            'PDF generation error:',
+            error,
+        );
+
+        console.error(
+            'MESSAGE:',
+            error?.message,
+        );
+
+        console.error(
+            'STACK:',
+            error?.stack,
+        );
+
+        throw error;
+
+    } finally {
+
+        if (page) {
+            await page
+                .close()
+                .catch(() => {});
         }
-    }
 
+        await browser
+            .close()
+            .catch(() => {});
+    }
+}
+
+  
 
 
     getFilePath(

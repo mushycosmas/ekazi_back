@@ -24,7 +24,11 @@ export class CoverLetterPdf {
     })
     applicant_id: number;
 
-    
+    @Column({
+        type: 'varchar',
+        length: 100,
+    })
+    template: string;
 
     @Column({
         type: 'varchar',

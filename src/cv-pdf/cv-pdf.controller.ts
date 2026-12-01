@@ -24,24 +24,8 @@ export class CvPdfController {
         private readonly cvPdfService: CvPdfService,
     ) { }
 
-    /**
-     * Generate CV PDF
-     *
-     * POST /api/applicant/cv/pdf
-     */
-    // @Post('cv/pdf')
-    // @UseGuards(SanctumGuard)
-    // async createPdf(
-    //     @Body() dto: CreateCvPdfDto,
-    // ) {
-    //     return this.cvPdfService.createPdf(dto);
-    // }
-
-    /**
-     * Download generated CV PDF
-     *
-     * GET /api/applicant/cv/pdf/:fileName
-     */
+    
+     
     @Get('cv/pdf/:fileName')
     async downloadFile(
         @Param('fileName') fileName: string,
@@ -57,6 +41,8 @@ export class CvPdfController {
             fileName,
         );
     }
+
+
     @Post('cv/pdf')
     @UseGuards(SanctumGuard)
     async generatePdf(
@@ -119,27 +105,71 @@ export class CvPdfController {
                 body.watermarkBase64 ?? '',
         });
     }
+     @Post('cv/pdf')
+    @UseGuards(SanctumGuard)
+    async generateCoverLetterPdf(
+        @Body()
+        body: {
+            template: string;
+            name: string;
+            applicantId?: number;
+            watermark?: boolean;
+            logoBase64?: string;
+            watermarkBase64?: string;
+        },
+    ) {
 
-    /**
-     * Generate Cover Letter PDF
-     *
-     * POST /api/applicant/cover-letter/pdf
-     */
-    // @Post('cover-letter/pdf')
-    // @UseGuards(SanctumGuard)
-    // async createCoverLetterPdf(
-    //     @Body() dto: CreateCoverLetterPdfDto,
-    // ) {
-    //     return this.cvPdfService.createCoverLetterPdf({
-    //         name: dto.name,
-    //         applicantId: Number(dto.applicantId),
-    //     });
-    // }
-    /**
-     * Download generated Cover Letter PDF
-     *
-     * GET /api/applicant/cover-letter/pdf/:fileName
-     */
+        /**
+         * Use current logged-in applicant
+         * if applicantId is not supplied.
+         */
+        const applicantId =
+            body.applicantId;
+
+        if (!body.template) {
+            return {
+                success: false,
+                message: 'CV HTML template is required',
+            };
+        }
+
+        if (!body.name) {
+            return {
+                success: false,
+                message: 'CV name is required',
+            };
+        }
+
+        if (!applicantId) {
+            return {
+                success: false,
+                message:
+                    'Applicant ID could not be determined',
+            };
+        }
+
+        return this.cvPdfService.createCoverLetterPdf({
+            template: body.template,
+
+            name: body.name,
+
+            applicantId: Number(
+                applicantId,
+            ),
+
+            watermark:
+                body.watermark ?? true,
+
+            logoBase64:
+                body.logoBase64 ?? '',
+
+            watermarkBase64:
+                body.watermarkBase64 ?? '',
+        });
+    }
+
+  
+     
     @Get('cover-letter/pdf/:fileName')
     async downloadCoverLetter(
         @Param('fileName') fileName: string,
