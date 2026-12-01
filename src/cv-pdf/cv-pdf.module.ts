@@ -8,6 +8,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { PersonalAccessToken } from 'src/entities/personal-access-token.entity';
 import { CvPdf } from 'src/entities/cv-pdf.entity';
 import { CoverLetterPdf } from 'src/entities/cover-letter-pdf.entity';
+import { Applicants } from 'src/entities/applicants/applicants.entity';
 
 @Module({
     imports: [
@@ -16,6 +17,7 @@ import { CoverLetterPdf } from 'src/entities/cover-letter-pdf.entity';
             PersonalAccessToken,
             CvPdf,
             CoverLetterPdf,
+            Applicants,
 
         ]),
 

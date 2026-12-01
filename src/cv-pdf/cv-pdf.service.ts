@@ -11,6 +11,7 @@ import { CvPdf } from 'src/entities/cv-pdf.entity';
 import { CreateCoverLetterPdfDto } from './dto/create-cover-letter-pdf.dto';
 import { CoverLetterPdf } from 'src/entities/cover-letter-pdf.entity';
 import { template } from 'handlebars';
+import { Applicants } from 'src/entities/applicants/applicants.entity';
 
 export interface CreateCvPdfInput {
     template: string;
@@ -25,93 +26,123 @@ export class CvPdfService {
         @InjectRepository(CvPdf)
         private readonly cvPdfRepository: Repository<CvPdf>,
 
+           @InjectRepository(Applicants)
+        private readonly applicantsRepository: Repository<Applicants>,
+
         @InjectRepository(CoverLetterPdf)
         private readonly coverLetterPdfRepository: Repository<CoverLetterPdf>,
 
 
     ) { }
 
-    async downloadCvPdf(applicantId: number) {
-        const cv = await this.cvPdfRepository.findOne({
+async downloadCvPdfByUser(userId: number) {
+
+    // 1. Find applicant belonging to logged-in user
+    const applicant = await this.applicantsRepository.findOne({
+        where: {
+            user_id: userId,
+        },
+    });
+
+    if (!applicant) {
+        throw new NotFoundException(
+            'Applicant profile not found for this user',
+        );
+    }
+
+    // 2. Find latest CV belonging to applicant
+    const cv = await this.cvPdfRepository.findOne({
+        where: {
+            applicant_id: applicant.id,
+        },
+        order: {
+            id: 'DESC',
+        },
+    });
+
+    if (!cv) {
+        throw new NotFoundException(
+            'CV PDF not found for this applicant',
+        );
+    }
+
+    // 3. Verify physical file exists
+    if (!fs.existsSync(cv.file_path)) {
+        throw new NotFoundException(
+            'CV PDF file does not exist on server',
+        );
+    }
+
+    // 4. Return metadata
+    return {
+        success: true,
+        message: 'CV PDF found successfully',
+        data: {
+            id: cv.id,
+            applicant_id: cv.applicant_id,
+            file_name: cv.file_name,
+            file_url: cv.file_url,
+            mime_type: cv.mime_type,
+            file_size: cv.file_size,
+            template_name: cv.template,
+        },
+    };
+}
+
+ async downloadCoverLetterPdfByUser(userId: number) {
+
+    // 1. Find applicant belonging to logged-in user
+    const applicant = await this.applicantsRepository.findOne({
+        where: {
+            user_id: userId,
+        },
+    });
+
+    if (!applicant) {
+        throw new NotFoundException(
+            'Applicant profile not found for this user',
+        );
+    }
+
+    // 2. Find latest cover letter
+    const coverLetter =
+        await this.coverLetterPdfRepository.findOne({
             where: {
-                applicant_id: applicantId,
+                applicant_id: applicant.id,
             },
             order: {
                 id: 'DESC',
             },
         });
 
-        if (!cv) {
-            throw new NotFoundException(
-                `CV PDF not found for applicant ${applicantId}`,
-            );
-        }
-
-        if (!fs.existsSync(cv.file_path)) {
-            throw new NotFoundException(
-                'CV PDF file does not exist on server',
-            );
-        }
-
-        return {
-            success: true,
-            message: 'CV PDF found successfully',
-            data: {
-                id: cv.id,
-                applicant_id: cv.applicant_id,
-                file_name: cv.file_name,
-                file_url: cv.file_url,
-                mime_type: cv.mime_type,
-                file_size: cv.file_size,
-                template_name:cv.template
-            },
-        };
+    if (!coverLetter) {
+        throw new NotFoundException(
+            'Cover Letter PDF not found for this applicant',
+        );
     }
 
-    async downloadCoverLetterPdf(applicantId: number) {
-        const coverLetter =
-            await this.coverLetterPdfRepository.findOne({
-                where: {
-                    applicant_id: applicantId,
-                },
-                order: {
-                    id: 'DESC',
-                },
-            });
-
-        if (!coverLetter) {
-            throw new NotFoundException(
-                `Cover Letter PDF not found for applicant ${applicantId}`,
-            );
-        }
-
-        if (!fs.existsSync(coverLetter.file_path)) {
-            throw new NotFoundException(
-                'Cover Letter PDF file does not exist on server',
-            );
-        }
-
-        return {
-            success: true,
-            message:
-                'Cover Letter PDF found successfully',
-            data: {
-                id: coverLetter.id,
-                applicant_id:
-                    coverLetter.applicant_id,
-                file_name:
-                    coverLetter.file_name,
-                file_url:
-                    coverLetter.file_url,
-                mime_type:
-                    coverLetter.mime_type,
-                file_size:
-                    coverLetter.file_size,
-                template_name: coverLetter.template,    
-            },
-        };
+    // 3. Verify physical file
+    if (!fs.existsSync(coverLetter.file_path)) {
+        throw new NotFoundException(
+            'Cover Letter PDF file does not exist on server',
+        );
     }
 
+    // 4. Return metadata
+    return {
+        success: true,
+        message: 'Cover Letter PDF found successfully',
+        data: {
+            id: coverLetter.id,
+            applicant_id: coverLetter.applicant_id,
+            file_name: coverLetter.file_name,
+            file_url: coverLetter.file_url,
+            mime_type: coverLetter.mime_type,
+            file_size: coverLetter.file_size,
+            template_name: coverLetter.template,
+        },
+    };
+}
 
     async createPdf({
         template,

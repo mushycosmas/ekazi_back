@@ -25,39 +25,24 @@ export class CvPdfController {
         private readonly cvPdfService: CvPdfService,
     ) { }
 
-    /**
-     * ==========================================
-     * DOWNLOAD CURRENT USER CV PDF
-     *
-     * GET /api/applicant/cv/pdf
-     * ==========================================
-     */
     @Get('cv/pdf')
     @UseGuards(SanctumGuard)
     async downloadCvPdf(
         @CurrentUser() user: Users,
     ) {
-        const applicantId = Number(user.id);
-
-        return this.cvPdfService.downloadCvPdf(applicantId);
+        return this.cvPdfService.downloadCvPdfByUser(
+            Number(user.id),
+        );
     }
 
-
-    /**
-     * ==========================================
-     * DOWNLOAD CURRENT USER COVER LETTER PDF
-     *
-     * GET /api/applicant/cover-letter/pdf
-     * ==========================================
-     */
     @Get('cover-letter/pdf')
     @UseGuards(SanctumGuard)
     async downloadCoverLetterPdf(
         @CurrentUser() user: Users,
     ) {
-        const applicantId = Number(user.id);
-
-        return this.cvPdfService.downloadCoverLetterPdf(applicantId);
+        return this.cvPdfService.downloadCoverLetterPdfByUser(
+            Number(user.id),
+        );
     }
 
     @Get('cv/pdf/:fileName')
