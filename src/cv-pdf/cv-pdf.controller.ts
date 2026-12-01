@@ -105,7 +105,7 @@ export class CvPdfController {
                 body.watermarkBase64 ?? '',
         });
     }
-     @Post('cv/pdf')
+     @Post('cover-letter/pdf')
     @UseGuards(SanctumGuard)
     async generateCoverLetterPdf(
         @Body()
