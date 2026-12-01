@@ -30,180 +30,435 @@ export class CvPdfService {
 
     ) { }
 
-    async createPdf({
-        template,
-        name,
-        applicantId,
-    }: CreateCvPdfInput) {
+ async createPdf({
+    template,
+    name,
+    applicantId,
+}: CreateCvPdfInput) {
 
-        if (!template || !name || !applicantId) {
-            throw new Error(
-                'Missing template, name, or applicantId',
+    if (!template || !name || !applicantId) {
+        throw new Error(
+            'Missing template, name, or applicantId',
+        );
+    }
+
+    const browser = await chromium.launch({
+        headless: true,
+        args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+        ],
+    });
+
+    try {
+        const page = await browser.newPage();
+
+        /**
+         * Set applicant ID before frontend loads
+         */
+        await page.addInitScript(
+            (id: number) => {
+                localStorage.setItem(
+                    'applicantId',
+                    String(id),
+                );
+            },
+            applicantId,
+        );
+
+        /**
+         * Frontend CV print URL
+         *
+         * Example:
+         * https://ekazi.co.tz/cv/print/modern?applicantId=37
+         */
+        const url =
+            `https://ekazi.co.tz/cv/print/${encodeURIComponent(template)}` +
+            `?applicantId=${encodeURIComponent(
+                String(applicantId),
+            )}`;
+
+        console.log('CV PDF URL:', url);
+
+        /**
+         * Capture browser errors
+         */
+        page.on('console', (message) => {
+            console.log(
+                `[BROWSER ${message.type()}]`,
+                message.text(),
             );
-        }
-
-        const browser = await chromium.launch({
-            headless: true,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-            ],
         });
 
-        try {
-
-            const page = await browser.newPage();
-
-            const url =
-                `https://ekazi.co.tz/cv/print/${template}` +
-                `?applicantId=${encodeURIComponent(
-                    String(applicantId),
-                )}`;
-
-            const sanitizedName = sanitize(name);
-
-            const fileName =
-                `${sanitizedName}_${template}_${Date.now()}.pdf`;
-
-            /**
-             * Physical directory
-             *
-             * uploads/files/
-             */
-            const fileDir = path.join(
-                process.cwd(),
-                'uploads',
-                'files',
+        page.on('pageerror', (error) => {
+            console.error(
+                '[CV PAGE ERROR]',
+                error,
             );
+        });
 
-            const filePath = path.join(
-                fileDir,
-                fileName,
+        /**
+         * Load frontend CV page
+         */
+        const response = await page.goto(url, {
+            waitUntil: 'networkidle',
+            timeout: 60000,
+        });
+
+        console.log(
+            'CV response status:',
+            response?.status(),
+        );
+
+        console.log(
+            'Final page URL:',
+            page.url(),
+        );
+
+        /**
+         * Give React time to render
+         */
+        await page.waitForTimeout(3000);
+
+        /**
+         * Check body
+         */
+        const bodyText =
+            await page.locator('body').innerText();
+
+        console.log(
+            'CV body length:',
+            bodyText.length,
+        );
+
+        console.log(
+            'CV body preview:',
+            bodyText.substring(0, 500),
+        );
+
+        /**
+         * IMPORTANT:
+         * Take screenshot for debugging.
+         *
+         * Remove this later.
+         */
+        await page.screenshot({
+            path: '/tmp/cv-preview.png',
+            fullPage: true,
+        });
+
+        /**
+         * Check if page is actually empty
+         */
+        if (!bodyText.trim()) {
+            throw new Error(
+                `CV print page rendered empty content. URL: ${url}`,
             );
-
-            /**
-             * Create directory
-             */
-            if (!fs.existsSync(fileDir)) {
-                fs.mkdirSync(fileDir, {
-                    recursive: true,
-                });
-            }
-
-            /**
-             * Set applicant ID
-             * before page loads.
-             */
-            await page.addInitScript(
-                (id: number) => {
-                    localStorage.setItem(
-                        'applicantId',
-                        String(id),
-                    );
-                },
-                applicantId,
-            );
-
-            /**
-             * Load CV
-             */
-            await page.goto(url, {
-                waitUntil: 'networkidle',
-                timeout: 60000,
-            });
-
-            /**
-             * Wait for CV rendering
-             */
-            await page.waitForTimeout(3000);
-
-            await page.emulateMedia({
-                media: 'screen',
-            });
-
-            /**
-             * Generate PDF
-             */
-            await page.pdf({
-                path: filePath,
-                format: 'A4',
-                printBackground: true,
-                preferCSSPageSize: true,
-                margin: {
-                    top: '10mm',
-                    bottom: '10mm',
-                    left: '10mm',
-                    right: '10mm',
-                },
-            });
-
-            /**
-             * Check generated file
-             */
-            if (!fs.existsSync(filePath)) {
-                throw new Error(
-                    'PDF file was not generated',
-                );
-            }
-
-            /**
-             * Get file size
-             */
-            const stats =
-                fs.statSync(filePath);
-
-            /**
-             * Public API URL
-             */
-            const fileUrl =
-                `https://backend.ekazi.co.tz/api/applicant/cv/pdf/` +
-                encodeURIComponent(fileName);
-
-            /**
-             * Save PDF metadata in database
-             */
-            const cvPdf =
-                this.cvPdfRepository.create({
-                    applicant_id: applicantId,
-                    template,
-                    file_name: fileName,
-                    file_path: filePath,
-                    file_url: fileUrl,
-                    mime_type: 'application/pdf',
-                    file_size: stats.size,
-                });
-
-            const savedCvPdf =
-                await this.cvPdfRepository.save(
-                    cvPdf,
-                );
-
-            /**
-             * Return result
-             */
-            return {
-                success: true,
-
-                message:
-                    'CV PDF generated and saved successfully',
-
-                data: {
-                    id: savedCvPdf.id,
-                    applicantId,
-                    template,
-                    fileName,
-                    fileSize: stats.size,
-                    link: fileUrl,
-                },
-            };
-
-        } finally {
-
-            await browser.close();
-
         }
+
+        /**
+         * Use screen CSS
+         */
+        await page.emulateMedia({
+            media: 'screen',
+        });
+
+        /**
+         * Generate filename
+         */
+        const sanitizedName = sanitize(name);
+
+        const sanitizedTemplate =
+            sanitize(template);
+
+        const fileName =
+            `${sanitizedName}_${sanitizedTemplate}_${Date.now()}.pdf`;
+
+        /**
+         * PDF directory
+         */
+        const fileDir = path.join(
+            process.cwd(),
+            'uploads',
+            'files',
+        );
+
+        if (!fs.existsSync(fileDir)) {
+            fs.mkdirSync(fileDir, {
+                recursive: true,
+            });
+        }
+
+        const filePath = path.join(
+            fileDir,
+            fileName,
+        );
+
+        /**
+         * Generate PDF
+         */
+        await page.pdf({
+            path: filePath,
+            format: 'A4',
+            printBackground: true,
+            preferCSSPageSize: true,
+
+            margin: {
+                top: '10mm',
+                bottom: '10mm',
+                left: '10mm',
+                right: '10mm',
+            },
+        });
+
+        /**
+         * Verify PDF
+         */
+        if (!fs.existsSync(filePath)) {
+            throw new Error(
+                'PDF file was not generated',
+            );
+        }
+
+        const stats =
+            fs.statSync(filePath);
+
+        if (stats.size === 0) {
+            throw new Error(
+                'Generated PDF file is empty',
+            );
+        }
+
+        console.log(
+            `CV PDF generated: ${filePath}`,
+        );
+
+        console.log(
+            `CV PDF size: ${stats.size} bytes`,
+        );
+
+        /**
+         * Public URL
+         */
+        const fileUrl =
+            `https://backend.ekazi.co.tz/api/applicant/cv/pdf/` +
+            encodeURIComponent(fileName);
+
+        /**
+         * Save database record
+         */
+        const cvPdf =
+            this.cvPdfRepository.create({
+                applicant_id: applicantId,
+                template,
+                file_name: fileName,
+                file_path: filePath,
+                file_url: fileUrl,
+                mime_type: 'application/pdf',
+                file_size: stats.size,
+            });
+
+        const savedCvPdf =
+            await this.cvPdfRepository.save(
+                cvPdf,
+            );
+
+        return {
+            success: true,
+
+            message:
+                'CV PDF generated and saved successfully',
+
+            data: {
+                id: savedCvPdf.id,
+                applicantId,
+                template,
+                fileName,
+                fileSize: stats.size,
+                link: fileUrl,
+            },
+        };
+
+    } finally {
+        await browser.close();
     }
+}
+
+    // async createPdf({
+    //     template,
+    //     name,
+    //     applicantId,
+    // }: CreateCvPdfInput) {
+
+    //     if (!template || !name || !applicantId) {
+    //         throw new Error(
+    //             'Missing template, name, or applicantId',
+    //         );
+    //     }
+
+    //     const browser = await chromium.launch({
+    //         headless: true,
+    //         args: [
+    //             '--no-sandbox',
+    //             '--disable-setuid-sandbox',
+    //             '--disable-dev-shm-usage',
+    //         ],
+    //     });
+
+    //     try {
+
+    //         const page = await browser.newPage();
+
+    //         const url =
+    //             `https://ekazi.co.tz/cv/print/${template}` +
+    //             `?applicantId=${encodeURIComponent(
+    //                 String(applicantId),
+    //             )}`;
+
+    //         const sanitizedName = sanitize(name);
+
+    //         const fileName =
+    //             `${sanitizedName}_${template}_${Date.now()}.pdf`;
+
+    //         /**
+    //          * Physical directory
+    //          *
+    //          * uploads/files/
+    //          */
+    //         const fileDir = path.join(
+    //             process.cwd(),
+    //             'uploads',
+    //             'files',
+    //         );
+
+    //         const filePath = path.join(
+    //             fileDir,
+    //             fileName,
+    //         );
+
+    //         /**
+    //          * Create directory
+    //          */
+    //         if (!fs.existsSync(fileDir)) {
+    //             fs.mkdirSync(fileDir, {
+    //                 recursive: true,
+    //             });
+    //         }
+
+    //         /**
+    //          * Set applicant ID
+    //          * before page loads.
+    //          */
+    //         await page.addInitScript(
+    //             (id: number) => {
+    //                 localStorage.setItem(
+    //                     'applicantId',
+    //                     String(id),
+    //                 );
+    //             },
+    //             applicantId,
+    //         );
+
+    //         /**
+    //          * Load CV
+    //          */
+    //         await page.goto(url, {
+    //             waitUntil: 'networkidle',
+    //             timeout: 60000,
+    //         });
+
+    //         /**
+    //          * Wait for CV rendering
+    //          */
+    //         await page.waitForTimeout(3000);
+
+    //         await page.emulateMedia({
+    //             media: 'screen',
+    //         });
+
+    //         /**
+    //          * Generate PDF
+    //          */
+    //         await page.pdf({
+    //             path: filePath,
+    //             format: 'A4',
+    //             printBackground: true,
+    //             preferCSSPageSize: true,
+    //             margin: {
+    //                 top: '10mm',
+    //                 bottom: '10mm',
+    //                 left: '10mm',
+    //                 right: '10mm',
+    //             },
+    //         });
+
+    //         /**
+    //          * Check generated file
+    //          */
+    //         if (!fs.existsSync(filePath)) {
+    //             throw new Error(
+    //                 'PDF file was not generated',
+    //             );
+    //         }
+
+    //         /**
+    //          * Get file size
+    //          */
+    //         const stats =
+    //             fs.statSync(filePath);
+
+    //         /**
+    //          * Public API URL
+    //          */
+    //         const fileUrl =
+    //             `https://backend.ekazi.co.tz/api/applicant/cv/pdf/` +
+    //             encodeURIComponent(fileName);
+
+    //         /**
+    //          * Save PDF metadata in database
+    //          */
+    //         const cvPdf =
+    //             this.cvPdfRepository.create({
+    //                 applicant_id: applicantId,
+    //                 template,
+    //                 file_name: fileName,
+    //                 file_path: filePath,
+    //                 file_url: fileUrl,
+    //                 mime_type: 'application/pdf',
+    //                 file_size: stats.size,
+    //             });
+
+    //         const savedCvPdf =
+    //             await this.cvPdfRepository.save(
+    //                 cvPdf,
+    //             );
+
+    //         /**
+    //          * Return result
+    //          */
+    //         return {
+    //             success: true,
+
+    //             message:
+    //                 'CV PDF generated and saved successfully',
+
+    //             data: {
+    //                 id: savedCvPdf.id,
+    //                 applicantId,
+    //                 template,
+    //                 fileName,
+    //                 fileSize: stats.size,
+    //                 link: fileUrl,
+    //             },
+    //         };
+
+    //     } finally {
+
+    //         await browser.close();
+
+    //     }
+    // }
 
 
     async createCoverLetterPdf({
