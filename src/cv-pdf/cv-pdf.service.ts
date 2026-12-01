@@ -30,12 +30,12 @@ export class CvPdfService {
 
     ) { }
 
- async createPdf({
+
+async createPdf({
     template,
     name,
     applicantId,
 }: CreateCvPdfInput) {
-
     if (!template || !name || !applicantId) {
         throw new Error(
             'Missing template, name, or applicantId',
@@ -51,11 +51,63 @@ export class CvPdfService {
         ],
     });
 
+    let page;
+
     try {
-        const page = await browser.newPage();
+        page = await browser.newPage();
 
         /**
-         * Set applicant ID before frontend loads
+         * --------------------------------------------------
+         * Frontend sends the complete HTML content.
+         *
+         * DO NOT:
+         * - use /cv/print/${template}
+         * - add <base>
+         * - modify the frontend CV HTML
+         *
+         * The old cvbuilder_backend used the same approach:
+         * page.setContent(html)
+         * --------------------------------------------------
+         */
+
+        /**
+         * Browser console logging
+         */
+        page.on('console', (message) => {
+            console.log(
+                `[CV BROWSER ${message.type()}]`,
+                message.text(),
+            );
+        });
+
+        /**
+         * Browser JavaScript errors
+         */
+        page.on('pageerror', (error) => {
+            console.error(
+                '[CV PAGE ERROR]',
+                error,
+            );
+        });
+
+        /**
+         * Failed network requests
+         */
+        page.on('requestfailed', (request) => {
+            console.error(
+                '[CV REQUEST FAILED]',
+                request.url(),
+                request.failure()?.errorText,
+            );
+        });
+
+        /**
+         * --------------------------------------------------
+         * Set applicant ID
+         * --------------------------------------------------
+         *
+         * Keep this because the previous PDF service
+         * stored applicantId in localStorage.
          */
         await page.addInitScript(
             (id: number) => {
@@ -68,115 +120,22 @@ export class CvPdfService {
         );
 
         /**
-         * Frontend CV print URL
+         * --------------------------------------------------
+         * File name
+         * --------------------------------------------------
          *
-         * Example:
-         * https://ekazi.co.tz/cv/print/modern?applicantId=37
-         */
-        const url =
-            `https://ekazi.co.tz/cv/print/${encodeURIComponent(template)}` +
-            `?applicantId=${encodeURIComponent(
-                String(applicantId),
-            )}`;
-
-        console.log('CV PDF URL:', url);
-
-        /**
-         * Capture browser errors
-         */
-        page.on('console', (message) => {
-            console.log(
-                `[BROWSER ${message.type()}]`,
-                message.text(),
-            );
-        });
-
-        page.on('pageerror', (error) => {
-            console.error(
-                '[CV PAGE ERROR]',
-                error,
-            );
-        });
-
-        /**
-         * Load frontend CV page
-         */
-        const response = await page.goto(url, {
-            waitUntil: 'networkidle',
-            timeout: 60000,
-        });
-
-        console.log(
-            'CV response status:',
-            response?.status(),
-        );
-
-        console.log(
-            'Final page URL:',
-            page.url(),
-        );
-
-        /**
-         * Give React time to render
-         */
-        await page.waitForTimeout(3000);
-
-        /**
-         * Check body
-         */
-        const bodyText =
-            await page.locator('body').innerText();
-
-        console.log(
-            'CV body length:',
-            bodyText.length,
-        );
-
-        console.log(
-            'CV body preview:',
-            bodyText.substring(0, 500),
-        );
-
-        /**
-         * IMPORTANT:
-         * Take screenshot for debugging.
-         *
-         * Remove this later.
-         */
-        await page.screenshot({
-            path: '/tmp/cv-preview.png',
-            fullPage: true,
-        });
-
-        /**
-         * Check if page is actually empty
-         */
-        if (!bodyText.trim()) {
-            throw new Error(
-                `CV print page rendered empty content. URL: ${url}`,
-            );
-        }
-
-        /**
-         * Use screen CSS
-         */
-        await page.emulateMedia({
-            media: 'screen',
-        });
-
-        /**
-         * Generate filename
+         * template is HTML, so DON'T put template
+         * inside the filename.
          */
         const sanitizedName = sanitize(name);
 
-        const sanitizedTemplate =
-            sanitize(template);
-
         const fileName =
-            `${sanitizedName}_${sanitizedTemplate}_${Date.now()}.pdf`;
+            `${sanitizedName}_cv_${Date.now()}.pdf`;
 
         /**
-         * PDF directory
+         * --------------------------------------------------
+         * PDF storage directory
+         * --------------------------------------------------
          */
         const fileDir = path.join(
             process.cwd(),
@@ -184,36 +143,140 @@ export class CvPdfService {
             'files',
         );
 
-        if (!fs.existsSync(fileDir)) {
-            fs.mkdirSync(fileDir, {
-                recursive: true,
-            });
-        }
-
         const filePath = path.join(
             fileDir,
             fileName,
         );
 
         /**
+         * Create directory if it doesn't exist.
+         */
+        if (!fs.existsSync(fileDir)) {
+            fs.mkdirSync(fileDir, {
+                recursive: true,
+            });
+        }
+
+        /**
+         * --------------------------------------------------
+         * Render EXACT HTML received from frontend
+         * --------------------------------------------------
+         *
+         * No HTML is generated or modified here.
+         */
+        await page.setContent(
+            template,
+            {
+                waitUntil: 'domcontentloaded',
+            },
+        );
+
+        /**
+         * Give browser time to finish rendering.
+         */
+        await page.waitForTimeout(1000);
+
+        /**
+         * --------------------------------------------------
+         * Wait for images
+         * --------------------------------------------------
+         *
+         * This prevents the PDF from being generated
+         * before frontend images finish loading.
+         */
+        await page.evaluate(async () => {
+            const images =
+                Array.from(document.images);
+
+            await Promise.all(
+                images.map((image) => {
+                    if (image.complete) {
+                        return Promise.resolve();
+                    }
+
+                    return new Promise<void>(
+                        (resolve) => {
+                            image.addEventListener(
+                                'load',
+                                () => resolve(),
+                                { once: true },
+                            );
+
+                            image.addEventListener(
+                                'error',
+                                () => resolve(),
+                                { once: true },
+                            );
+                        },
+                    );
+                }),
+            );
+        });
+
+        /**
+         * --------------------------------------------------
+         * Validate rendered content
+         * --------------------------------------------------
+         */
+        const bodyText =
+            await page.locator('body').innerText();
+
+        console.log(
+            'CV HTML length:',
+            template.length,
+        );
+
+        console.log(
+            'Rendered body length:',
+            bodyText.length,
+        );
+
+        if (!bodyText.trim()) {
+            throw new Error(
+                'CV HTML template rendered empty content',
+            );
+        }
+
+        /**
+         * --------------------------------------------------
+         * Use screen media
+         * --------------------------------------------------
+         *
+         * Same behavior as the old pdf.service.js.
+         */
+        await page.emulateMedia({
+            media: 'screen',
+        });
+
+        /**
+         * --------------------------------------------------
          * Generate PDF
+         * --------------------------------------------------
+         *
+         * Keep the PDF configuration compatible
+         * with the old CV Builder.
          */
         await page.pdf({
             path: filePath,
+
             format: 'A4',
+
             printBackground: true,
+
             preferCSSPageSize: true,
 
             margin: {
                 top: '10mm',
                 bottom: '10mm',
-                left: '10mm',
-                right: '10mm',
+                left: '0mm',
+                right: '0mm',
             },
         });
 
         /**
-         * Verify PDF
+         * --------------------------------------------------
+         * Verify generated PDF
+         * --------------------------------------------------
          */
         if (!fs.existsSync(filePath)) {
             throw new Error(
@@ -224,38 +287,55 @@ export class CvPdfService {
         const stats =
             fs.statSync(filePath);
 
-        if (stats.size === 0) {
+        if (stats.size <= 0) {
             throw new Error(
-                'Generated PDF file is empty',
+                'Generated PDF is empty',
             );
         }
 
         console.log(
-            `CV PDF generated: ${filePath}`,
+            'CV PDF generated successfully:',
+            filePath,
         );
 
         console.log(
-            `CV PDF size: ${stats.size} bytes`,
+            'PDF size:',
+            stats.size,
+            'bytes',
         );
 
         /**
-         * Public URL
+         * --------------------------------------------------
+         * Public file URL
+         * --------------------------------------------------
          */
         const fileUrl =
             `https://backend.ekazi.co.tz/api/applicant/cv/pdf/` +
             encodeURIComponent(fileName);
 
         /**
-         * Save database record
+         * --------------------------------------------------
+         * Save PDF information to database
+         * --------------------------------------------------
          */
         const cvPdf =
             this.cvPdfRepository.create({
                 applicant_id: applicantId,
+
+                /**
+                 * Store the ORIGINAL HTML
+                 * received from frontend.
+                 */
                 template,
+
                 file_name: fileName,
+
                 file_path: filePath,
+
                 file_url: fileUrl,
+
                 mime_type: 'application/pdf',
+
                 file_size: stats.size,
             });
 
@@ -264,6 +344,11 @@ export class CvPdfService {
                 cvPdf,
             );
 
+        /**
+         * --------------------------------------------------
+         * Response
+         * --------------------------------------------------
+         */
         return {
             success: true,
 
@@ -272,16 +357,47 @@ export class CvPdfService {
 
             data: {
                 id: savedCvPdf.id,
+
                 applicantId,
+
                 template,
+
                 fileName,
+
                 fileSize: stats.size,
+
                 link: fileUrl,
             },
         };
+    } catch (error) {
+        console.error(
+            'CV PDF generation error:',
+            error,
+        );
 
+        console.error(
+            'CV PDF error message:',
+            error?.message,
+        );
+
+        console.error(
+            'CV PDF error stack:',
+            error?.stack,
+        );
+
+        throw error;
     } finally {
-        await browser.close();
+        /**
+         * Close page
+         */
+        if (page) {
+            await page.close().catch(() => {});
+        }
+
+        /**
+         * Close browser
+         */
+        await browser.close().catch(() => {});
     }
 }
 
