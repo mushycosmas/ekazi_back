@@ -139,7 +139,7 @@ export class EmployerJobsController {
         @Param('id', ParseIntPipe) id: number,
 
         @CurrentUser() user: Users,
-
+        
         @Body() updateJobDto: UpdateJobDto,
     ) {
 

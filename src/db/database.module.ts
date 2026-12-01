@@ -174,6 +174,7 @@ import { CorrespondenceAttachment } from 'src/entities/correspondence-attachment
 import { CorrespondenceParticipant } from 'src/entities/correspondence-participant.entity';
 import { CorrespondenceThread } from 'src/entities/correspondence-thread.entity';
 import { CoverLetterPdf } from 'src/entities/cover-letter-pdf.entity';
+import { CvPdf } from 'src/entities/cv-pdf.entity';
  
  
  
@@ -352,6 +353,7 @@ const allEntities = [
   CorrespondenceParticipant,
   CorrespondenceThread,
   CoverLetterPdf,
+  CvPdf,
   
 
 
