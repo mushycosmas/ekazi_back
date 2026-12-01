@@ -25,7 +25,40 @@ export class CvPdfController {
         private readonly cvPdfService: CvPdfService,
     ) { }
 
+    /**
+     * ==========================================
+     * DOWNLOAD CURRENT USER CV PDF
+     *
+     * GET /api/applicant/cv/pdf
+     * ==========================================
+     */
+    @Get('cv/pdf')
+    @UseGuards(SanctumGuard)
+    async downloadCvPdf(
+        @CurrentUser() user: Users,
+    ) {
+        const applicantId = Number(user.id);
 
+        return this.cvPdfService.downloadCvPdf(applicantId);
+    }
+
+
+    /**
+     * ==========================================
+     * DOWNLOAD CURRENT USER COVER LETTER PDF
+     *
+     * GET /api/applicant/cover-letter/pdf
+     * ==========================================
+     */
+    @Get('cover-letter/pdf')
+    @UseGuards(SanctumGuard)
+    async downloadCoverLetterPdf(
+        @CurrentUser() user: Users,
+    ) {
+        const applicantId = Number(user.id);
+
+        return this.cvPdfService.downloadCoverLetterPdf(applicantId);
+    }
 
     @Get('cv/pdf/:fileName')
     async downloadFile(
@@ -186,39 +219,6 @@ export class CvPdfController {
             fileName,
         );
     }
-    /**
-    * ==========================================
-    * DOWNLOAD CURRENT USER CV PDF
-    *
-    * GET /api/applicant/cv/pdf
-    * ==========================================
-    */
-    @Get('cv/pdf')
-    @UseGuards(SanctumGuard)
-    async downloadCvPdf(
-        @CurrentUser() user: Users,
-    ) {
-        const applicantId = Number(user.id);
 
-        return this.cvPdfService.downloadCvPdf(applicantId);
-    }
-
-
-    /**
-     * ==========================================
-     * DOWNLOAD CURRENT USER COVER LETTER PDF
-     *
-     * GET /api/applicant/cover-letter/pdf
-     * ==========================================
-     */
-    @Get('cover-letter/pdf')
-    @UseGuards(SanctumGuard)
-    async downloadCoverLetterPdf(
-        @CurrentUser() user: Users,
-    ) {
-        const applicantId = Number(user.id);
-
-        return this.cvPdfService.downloadCoverLetterPdf(applicantId);
-    }
 
 }
