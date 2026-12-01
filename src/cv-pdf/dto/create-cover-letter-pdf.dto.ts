@@ -6,9 +6,7 @@
 
 export class CreateCoverLetterPdfDto {
 
-    @IsString()
-    @IsNotEmpty()
-    template: string;
+  git 
 
     @IsString()
     @IsNotEmpty()
