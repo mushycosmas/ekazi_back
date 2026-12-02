@@ -175,6 +175,9 @@ import { CorrespondenceParticipant } from 'src/entities/correspondence-participa
 import { CorrespondenceThread } from 'src/entities/correspondence-thread.entity';
 import { CoverLetterPdf } from 'src/entities/cover-letter-pdf.entity';
 import { CvPdf } from 'src/entities/cv-pdf.entity';
+import { ApplicantFile } from 'src/entities/applicant-file.entity';
+import { CvDownloadLog } from 'src/entities/cv-download-log.entity';
+import { CvTemplateDownload } from 'src/entities/cv-template-download.entity';
  
  
  
@@ -354,6 +357,9 @@ const allEntities = [
   CorrespondenceThread,
   CoverLetterPdf,
   CvPdf,
+  ApplicantFile,
+  CvDownloadLog,
+  CvTemplateDownload,
   
 
 

@@ -107,6 +107,9 @@ import { PositionCategoriesModule } from './position-categories/position-categor
 import { CorrespondenceModule } from './correspondence/correspondence.module';
 import { CvPdfModule } from './cv-pdf/cv-pdf.module';
 import { RecruiterEmployersModule } from './recruiter/recruiter-employer.module';
+import { ApplicantFileModule } from './applicants/files/applicant-file.module';
+import { CvDownloadLogsModule } from './cv-download-logs/cv-download-logs.module';
+import { CvTemplateDownloadsModule } from './cv-template-downloads/cv-template-downloads.module';
  
 
 
@@ -141,7 +144,7 @@ import { RecruiterEmployersModule } from './recruiter/recruiter-employer.module'
     ApplicantTrainingsModule,ApplicantProficienciesModule,ApplicantPositionsModule,ApplicantAddressesModule,ApplicantIndustryTagsModule,
     ApplicantJobsModule,ApplicantDashboardModule,BookmarksModule,ApplicantSavedResumesModule, TaxCalculationModule,ApplicantEmployersModule,
     ExperienceTypesModule,ApplicantProfilePrivacyModule,HomepageModule,SocialMediaModule, BlogPostsModule,ApplicationModule,PositionCategoriesModule,
-    CorrespondenceModule, CvPdfModule, RecruiterEmployersModule,
+    CorrespondenceModule, CvPdfModule, RecruiterEmployersModule,ApplicantFileModule,CvDownloadLogsModule,CvTemplateDownloadsModule,
     
 
   ],

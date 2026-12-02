@@ -1,4 +1,4 @@
- import {
+import {
     Injectable,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,27 +13,30 @@ export class ApplicantFileService {
         @InjectRepository(ApplicantFile)
         private readonly applicantFileRepository:
             Repository<ApplicantFile>,
-    ) {}
+    ) { }
 
     async storeFile(
         applicantId: number,
         file: Express.Multer.File,
+        filePath: string,
     ) {
         const fileUrl =
-            `https://backend.ekazi.co.tz/uploads/files/${file.filename}`;
+            `https://backend.ekazi.co.tz/${filePath}`;
 
         const applicantFile =
             this.applicantFileRepository.create({
                 applicant_id: applicantId,
                 file_name: file.originalname,
-                file_path: file.path,
+                file_path: filePath,
                 file_url: fileUrl,
                 mime_type: file.mimetype,
                 file_size: file.size,
             });
 
         const saved =
-            await this.applicantFileRepository.save(applicantFile);
+            await this.applicantFileRepository.save(
+                applicantFile,
+            );
 
         return {
             success: true,
