@@ -178,6 +178,7 @@ import { CvPdf } from 'src/entities/cv-pdf.entity';
 import { ApplicantFile } from 'src/entities/applicant-file.entity';
 import { CvDownloadLog } from 'src/entities/cv-download-log.entity';
 import { CvTemplateDownload } from 'src/entities/cv-template-download.entity';
+import { FreelencerVisibleStatus } from 'src/entities/freelencers/freelencer_visible_statuses.entity';
  
  
  
@@ -360,6 +361,9 @@ const allEntities = [
   ApplicantFile,
   CvDownloadLog,
   CvTemplateDownload,
+
+  //Freelencer
+  FreelencerVisibleStatus,
   
 
 
