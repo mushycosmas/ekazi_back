@@ -28,7 +28,7 @@ export class CvTemplateDownloadsController {
     /**
      * Create template download record
      */
-    @Post('increment-donwloads')
+    @Post('increment-downloads')
     @UseGuards(SanctumGuard)
     async increment(
         @Body()
