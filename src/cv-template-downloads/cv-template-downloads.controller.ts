@@ -28,7 +28,7 @@ export class CvTemplateDownloadsController {
     /**
      * Create template download record
      */
-    @Post('increment')
+    @Post('increment-donwloads')
     @UseGuards(SanctumGuard)
     async increment(
         @Body()
@@ -37,6 +37,14 @@ export class CvTemplateDownloadsController {
         return this.service.increment(dto);
     }
 
+    @Post('increment-view')
+    async incrementView(
+        @Body('template_id') templateId: number,
+    ) {
+        return this.service.incrementView(
+            Number(templateId),
+        );
+    }
     /**
      * Get total downloads
      */

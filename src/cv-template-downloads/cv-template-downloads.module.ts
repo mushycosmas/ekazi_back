@@ -19,6 +19,7 @@ import {
 } from './cv-template-downloads.service';
 import { Users } from 'src/entities/users.entity';
 import { PersonalAccessToken } from 'src/entities/personal-access-token.entity';
+import { CvView } from 'src/entities/cv-view.entity';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PersonalAccessToken } from 'src/entities/personal-access-token.entity';
       CvTemplateDownload,
       Users,
       PersonalAccessToken,
+      CvView,
     ]),
   ],
 
