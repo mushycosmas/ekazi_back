@@ -27,6 +27,7 @@ import { TaskAssignment } from 'src/tasks/entities/task-assignments.entity';
 import { ApplicantApplication } from './applicants/applicant-applicantions.entity';
 import { ClientStaff } from 'src/client/entities/client-staff.entity';
 import { UserPermission } from './user-permission.entity';
+import { Clients } from 'src/client/clients.entity';
 
 const VerifiedTransformer: ValueTransformer = {
   to: (value: number | boolean): number => {
@@ -224,4 +225,14 @@ export class Users {
     userPermission => userPermission.user,
   )
   userPermissions: UserPermission[];
+
+
+  @ManyToOne(() => Clients, {
+    nullable: true,
+  })
+  @JoinColumn({
+    name: 'client_id',
+  })
+  client: Clients | null;
+
 }

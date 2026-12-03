@@ -858,7 +858,7 @@ export class AuthService {
         };
     }
 
-   async myaccount(user: Users) {
+   async myaccountOld(user: Users) {
     try {
         const account = await this.usersRepository.findOne({
             where: {
@@ -1003,6 +1003,178 @@ export class AuthService {
         });
     }
 }
+
+
+async myaccount(user: Users) {
+    try {
+        const account = await this.usersRepository.findOne({
+            where: {
+                id: user.id,
+            },
+            relations: [
+                'role',
+                'role.permissions',
+
+                // User permissions
+                'userPermissions',
+                'userPermissions.permission',
+
+                // Client staff + position
+                'clientStaff',
+                'clientStaff.position',
+
+                // Client
+                'client',
+            ],
+        });
+
+        if (!account) {
+            throw new NotFoundException({
+                success: false,
+                message: 'User account not found',
+            });
+        }
+
+        // ========================================================
+        // ROLE PERMISSIONS
+        // ========================================================
+
+        const rolePermissions =
+            account.role?.permissions?.map(
+                (permission) => ({
+                    id: permission.id,
+                    name: permission.name,
+                }),
+            ) || [];
+
+        // ========================================================
+        // USER PERMISSIONS
+        // ========================================================
+
+        const userPermissions =
+            account.userPermissions?.map(
+                (userPermission) => ({
+                    id: userPermission.id,
+                    permission_id:
+                        userPermission.permission_id,
+
+                    permission:
+                        userPermission.permission
+                            ? {
+                                  id:
+                                      userPermission
+                                          .permission.id,
+                                  name:
+                                      userPermission
+                                          .permission.name,
+                              }
+                            : null,
+                }),
+            ) || [];
+
+        // ========================================================
+        // CLIENT STAFF
+        // ========================================================
+
+        const clientStaff =
+            account.clientStaff?.map((staff) => ({
+                id: staff.id,
+
+                client_id: staff.client_id,
+                user_id: staff.user_id,
+
+                prefix_id: staff.prefix_id,
+
+                first_name: staff.first_name,
+                middle_name: staff.middle_name,
+                last_name: staff.last_name,
+
+                phone_number: staff.phone_number,
+
+                client_staff_position_id:
+                    staff.client_staff_position_id,
+
+                position: staff.position
+                    ? {
+                          id: staff.position.id,
+                          position_name:
+                              staff.position.position_name,
+                      }
+                    : null,
+
+                created_at: staff.created_at,
+                updated_at: staff.updated_at,
+            })) || [];
+
+        // ========================================================
+        // PROFILE PICTURE URL
+        // ========================================================
+
+        const profilePictureUrl =
+            account.profile_picture
+                ? `${process.env.APP_URL}/${account.profile_picture}`
+                : null;
+
+        // ========================================================
+        // RESPONSE
+        // ========================================================
+
+        return {
+            success: true,
+            message:
+                'Successfully retrieved user account',
+
+            data: {
+                id: account.id,
+                username: account.username,
+                email: account.email,
+                verified: account.verified,
+
+                profile_picture:
+                    account.profile_picture || null,
+
+                profile_picture_url:
+                    profilePictureUrl,
+
+                role_id: account.role_id,
+
+                role: account.role
+                    ? {
+                          id: account.role.id,
+                          name: account.role.name,
+                      }
+                    : null,
+
+                role_permissions:
+                    rolePermissions,
+
+                user_permissions:
+                    userPermissions,
+
+                client_staff:
+                    clientStaff,
+
+                // ==================================================
+                // CLIENT TYPE ONLY
+                // ==================================================
+                client_type:
+                    account.client?.client_type || null,
+            },
+        };
+    } catch (error) {
+        if (error instanceof HttpException) {
+            throw error;
+        }
+
+        throw new InternalServerErrorException({
+            success: false,
+            message:
+                'Failed to fetch employer account',
+            error: error.message,
+        });
+    }
+}
+
 
     /**
  * Get users with verification statistics
