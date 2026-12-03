@@ -15,10 +15,12 @@ export class CompleteJobProfileDto {
   @IsString()
   years_experience?: string;
 
+  @IsOptional()
   @Type(() => Number)
   @IsNumber()
   applicant_min_age: number;
 
+  @IsOptional()
   @Type(() => Number)
   @IsNumber()
   applicant_max_age: number;
