@@ -1348,6 +1348,7 @@ export class AuthService {
                         hide: 0,
                         password: await bcrypt.hash(dto.password, 10),
                         verify_key: randomBytes(32).toString('hex'),
+                        
                     } as any) as unknown as Users;
 
                     const savedUser: Users = await usersRepo.save(user);

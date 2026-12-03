@@ -6,6 +6,8 @@ import {
   ManyToOne,
   OneToMany,
   JoinColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 
 import { Users } from '../users.entity';
@@ -85,11 +87,23 @@ export class Applicants {
   @Column({ type: 'boolean', default: false })
   status_profile: boolean;
 
-  @Column({ type: 'datetime', nullable: true })
-  created_at: Date | null;
+  // @Column({ type: 'datetime', nullable: true })
+  // created_at: Date | null;
 
-  @Column({ type: 'datetime', nullable: true })
-  updated_at: Date | null;
+  // @Column({ type: 'datetime', nullable: true })
+  // updated_at: Date | null;
+  @CreateDateColumn({
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+})
+created_at: Date;
+
+@UpdateDateColumn({
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+    onUpdate: 'CURRENT_TIMESTAMP',
+})
+updated_at: Date;
 
   // -------------------
   // Relations
