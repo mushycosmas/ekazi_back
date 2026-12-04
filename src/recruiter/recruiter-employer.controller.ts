@@ -16,6 +16,7 @@ import { SanctumGuard } from 'src/auth/guards/sanctum.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Users } from 'src/entities/users.entity';
 import { EmployerJobsService } from 'src/employer/services/employer-jobs.service';
+import { ApplicantService } from 'src/applicants/applicant.service';
 
 
 
@@ -27,6 +28,7 @@ export class RecruiterEmployersController {
         private readonly recruiterEmployersService:
             RecruiterEmployersService,
         private readonly employerJobsService: EmployerJobsService,
+        private readonly applicantService: ApplicantService,
     ) { }
 
 
@@ -110,24 +112,24 @@ export class RecruiterEmployersController {
                 | 'all',
         });
     }
-        @Get('jobs/:id')
-        async myJobDetail(
-            @CurrentUser() user: Users,
-    
-            @Param('id', ParseIntPipe)
-            id: number,
-    
-            @Query('client_id')
-            clientId?: string,
-        ) {
-            return this.employerJobsService.myJobDetail(
-                user,
-                id,
-                clientId
-                    ? Number(clientId)
-                    : undefined,
-            );
-        }
+    @Get('jobs/:id')
+    async myJobDetail(
+        @CurrentUser() user: Users,
+
+        @Param('id', ParseIntPipe)
+        id: number,
+
+        @Query('client_id')
+        clientId?: string,
+    ) {
+        return this.employerJobsService.myJobDetail(
+            user,
+            id,
+            clientId
+                ? Number(clientId)
+                : undefined,
+        );
+    }
 
 
     // =========================================================
@@ -182,6 +184,13 @@ export class RecruiterEmployersController {
             );
 
     }
- 
+
+    @Get(':clientId/applicants')
+    async getApplicantsByClient(
+        @Param('clientId', ParseIntPipe) clientId: number,
+    ) {
+        return this.applicantService.getApplicantsByClientId(clientId);
+    }
+
 
 }

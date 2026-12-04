@@ -11,6 +11,7 @@ import { ApplicantViews } from 'src/entities/applicants/applicant-views.entity';
 import { ApplicantRate } from 'src/entities/applicants/applicant-rate.entity';
 import { ApplicantProfilePrivacy } from 'src/entities/applicants/applicant-profile-privacy.entity';
 import { ApplicantFeaturedView } from 'src/entities/applicants/applicant-featured-view.entity';
+import { Jobs } from 'src/jobs/entities/job.entity';
 
 
 @Injectable()
@@ -94,6 +95,121 @@ export class ApplicantService {
     } catch {
       return null;
     }
+  }
+
+  async getApplicantsByClientId(
+    clientId: number,
+    page = 1,
+    limit = 20,
+    search?: string,
+  ) {
+    page = Math.max(1, Number(page) || 1);
+    limit = Math.min(100, Math.max(1, Number(limit) || 20));
+
+    const qb = this.applicantsRepo
+      .createQueryBuilder('applicant')
+      .leftJoin('applicant.user', 'user')
+      .leftJoin(
+        'applicant.featuredPlanSubscriptions',
+        'featuredSubscriptions',
+      )
+      .select([
+        'applicant.id',
+        'applicant.user_id',
+        'applicant.first_name',
+        'applicant.middle_name',
+        'applicant.last_name',
+        'applicant.picture',
+        'applicant.background_picture',
+        'applicant.created_at',
+        'user.id',
+        'user.email',
+        'user.username',
+        'user.created_at',
+        'featuredSubscriptions.id',
+        'featuredSubscriptions.verify',
+      ])
+      .where(
+        `
+            EXISTS (
+                SELECT 1
+                FROM applicant_applications aa
+                INNER JOIN jobs j ON j.id = aa.job_id
+                WHERE aa.applicant_id = applicant.id
+                  AND aa.hide = 0
+                  AND j.client_id = :clientId
+            )
+            OR
+            EXISTS (
+                SELECT 1
+                FROM applicant_listings al
+                INNER JOIN jobs j2 ON j2.id = al.job_id
+                WHERE al.applicant_id = applicant.id
+                  AND al.hide = 0
+                  AND j2.client_id = :clientId
+            )
+            `,
+        { clientId },
+      )
+      .distinct(true);
+
+    if (search?.trim()) {
+      qb.andWhere(
+        `(
+                applicant.first_name LIKE :search
+                OR applicant.middle_name LIKE :search
+                OR applicant.last_name LIKE :search
+            )`,
+        { search: `%${search.trim()}%` },
+      );
+    }
+
+    qb.orderBy('applicant.created_at', 'DESC');
+
+    const [applicants, total] = await qb
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    // Process only the current page
+    const data = await Promise.all(
+      applicants.map(async (applicant) => {
+        const [
+          applicant_position,
+          profileCompletion,
+        ] = await Promise.all([
+          this.getJobSeekerApplicantPosition(applicant.id),
+          this.getApplicantProfileCompletion(applicant.id),
+        ]);
+
+        return {
+          ...applicant,
+          user: applicant.user
+            ? {
+              id: applicant.user.id,
+              email: applicant.user.email,
+              username: applicant.user.username,
+              created_at: applicant.user.created_at,
+            }
+            : null,
+          applicant_position,
+          profile_completion:
+            profileCompletion.data.profile_completion,
+        };
+      }),
+    );
+
+    return {
+      success: true,
+      message: 'Employer applicants retrieved successfully',
+      data,
+
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+
+    };
   }
   async getApplicant(applicantId: number) {
     // 1. Load applicant and related entities

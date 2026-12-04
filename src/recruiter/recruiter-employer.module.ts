@@ -15,6 +15,7 @@ import { Jobs } from 'src/jobs/entities/job.entity';
 import { ApplicantApplication } from 'src/entities/applicants/applicant-applicantions.entity';
 import { EmployerModule } from 'src/employer/employer.module';
 import { EmployerJobsService } from 'src/employer/services/employer-jobs.service';
+import { ApplicantModule } from 'src/applicants/applicant.module';
 
  
 
@@ -37,6 +38,7 @@ import { EmployerJobsService } from 'src/employer/services/employer-jobs.service
 
     MailModule,
     EmployerModule,
+    ApplicantModule,
 
 
   ],
