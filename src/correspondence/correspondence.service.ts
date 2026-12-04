@@ -16,6 +16,8 @@ import { SendMessageDto } from './dto/send-message.dto';
 import { Jobs } from 'src/jobs/entities/job.entity';
 import { UpdateMessageDto } from './dto/update-message.dto';
 import * as path from 'path';
+import { Applicants } from 'src/entities/applicants/applicants.entity';
+import { Clients } from 'src/client/clients.entity';
 
 
 @Injectable()
@@ -118,24 +120,75 @@ export class CorrespondenceService {
     // GET THREAD
     // =========================================================
 
+    // async getThread(
+    //     threadId: number,
+    //     userId: number,
+    // ) {
+    //     await this.checkParticipant(
+    //         threadId,
+    //         userId,
+    //     );
+
+    //     const thread =
+    //         await this.threadRepository.findOne({
+    //             where: {
+    //                 id: threadId,
+    //             },
+    //             relations: [
+    //                 'participants',
+    //             ],
+    //         });
+
+    //     if (!thread) {
+    //         throw new NotFoundException(
+    //             'Conversation thread not found',
+    //         );
+    //     }
+
+    //     return thread;
+    // }
     async getThread(
         threadId: number,
         userId: number,
     ) {
+        // Verify that the user belongs to this conversation
         await this.checkParticipant(
             threadId,
             userId,
         );
 
-        const thread =
-            await this.threadRepository.findOne({
-                where: {
-                    id: threadId,
-                },
-                relations: [
-                    'participants',
-                ],
-            });
+        const thread = await this.threadRepository
+            .createQueryBuilder('thread')
+
+            .leftJoinAndSelect(
+                'thread.participants',
+                'participant',
+            )
+
+            .leftJoinAndSelect(
+                'participant.user',
+                'participantUser',
+            )
+
+            .leftJoinAndMapOne(
+                'participant.applicant',
+                Applicants,
+                'applicant',
+                'applicant.user_id = participant.user_id',
+            )
+
+            .leftJoinAndMapOne(
+                'participant.client',
+                Clients,
+                'client',
+                'client.user_id = participant.user_id',
+            )
+
+            .where('thread.id = :threadId', {
+                threadId,
+            })
+
+            .getOne();
 
         if (!thread) {
             throw new NotFoundException(
@@ -143,7 +196,71 @@ export class CorrespondenceService {
             );
         }
 
-        return thread;
+        // Format participant information
+        const participants = (thread.participants || []).map(
+            (participant: any) => {
+
+                const participantType =
+                    participant.participant_type?.toLowerCase();
+
+                let firstName: string | null = null;
+                let lastName: string | null = null;
+
+                if (participantType === 'applicant') {
+                    firstName =
+                        participant.applicant?.first_name ?? null;
+
+                    lastName =
+                        participant.applicant?.last_name ?? null;
+                }
+
+                if (participantType === 'employer') {
+                    firstName =
+                        participant.client?.first_name ?? null;
+
+                    lastName =
+                        participant.client?.last_name ?? null;
+                }
+
+                return {
+                    id: participant.id,
+
+                    user_id: participant.user_id,
+
+                    first_name: firstName,
+
+                    last_name: lastName,
+
+                    full_name: [firstName, lastName]
+                        .filter(Boolean)
+                        .join(' ') || null,
+
+                    username:
+                        participant.user?.username ?? null,
+
+                    email:
+                        participant.user?.email ?? null,
+
+                    profile_picture:
+                        participant.user?.profile_picture ?? null,
+
+                    participant_type:
+                        participant.participant_type,
+
+                    is_active:
+                        participant.is_active,
+
+                    last_read_message_id:
+                        participant.last_read_message_id,
+                };
+            },
+        );
+
+        // Return thread with formatted participants
+        return {
+            ...thread,
+            participants,
+        };
     }
 
     async getUserThreads(userId: number) {
@@ -167,6 +284,19 @@ export class CorrespondenceService {
             .leftJoinAndSelect(
                 'participant.user',
                 'participantUser',
+            )
+            .leftJoinAndMapOne(
+                'participant.applicant',
+                Applicants,
+                'applicant',
+                'applicant.user_id = participant.user_id',
+            )
+
+            .leftJoinAndMapOne(
+                'participant.client',
+                Clients,
+                'client',
+                'client.user_id = participant.user_id',
             )
 
             .where('thread.status = :status', {
@@ -274,32 +404,43 @@ export class CorrespondenceService {
 
                     subject:
                         thread.subject,
+                    chat_with: otherParticipants.map((participant: any) => {
 
-                    chat_with:
-                        otherParticipants.map(
-                            (participant) => ({
-                                user_id:
-                                    participant.user_id,
+                        const participantType =
+                            participant.participant_type?.toLowerCase();
 
-                                username:
-                                    participant.user
-                                        ?.username ??
-                                    null,
+                        let firstName: string | null = null;
+                        let lastName: string | null = null;
 
-                                profile_picture:
-                                    participant.user
-                                        ?.profile_picture ??
-                                    null,
+                        if (participantType === 'applicant') {
+                            firstName = participant.applicant?.first_name ?? null;
+                            lastName = participant.applicant?.last_name ?? null;
+                        }
 
-                                email:
-                                    participant.user
-                                        ?.email ??
-                                    null,
+                        if (participantType === 'employer') {
+                            firstName = participant.client?.first_name ?? null;
+                            lastName = participant.client?.last_name ?? null;
+                        }
 
-                                participant_type:
-                                    participant.participant_type,
-                            }),
-                        ),
+                        return {
+                            user_id: participant.user_id,
+
+                            first_name: firstName,
+                            last_name: lastName,
+
+                            full_name: [firstName, lastName]
+                                .filter(Boolean)
+                                .join(' ') || null,
+
+                            username: participant.user?.username ?? null,
+
+                            profile_picture: participant.user?.profile_picture ?? null,
+
+                            email: participant.user?.email ?? null,
+
+                            participant_type: participant.participant_type,
+                        };
+                    }),
 
                     last_message:
                         lastMessage
@@ -359,7 +500,7 @@ export class CorrespondenceService {
         };
     }
 
-    
+
     private getUnreadCount(
         thread: CorrespondenceThread,
         userId: number,
