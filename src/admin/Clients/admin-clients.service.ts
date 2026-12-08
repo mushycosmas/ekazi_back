@@ -326,6 +326,10 @@ export class AdminClientsService {
                 .andWhere('client.is_verified = :v', { v: 0 })
                 .getCount();
 
+            const featuredClients = await baseCount()
+                .andWhere('client.featured = :featured', { featured: 1 })
+                .getCount();
+
             // ========================================================
             // PER-CLIENT JOB COUNT + RESPONSE
             // ========================================================
@@ -399,6 +403,7 @@ export class AdminClientsService {
                     total_clients: totalClients,
                     verified_clients: verifiedClients,
                     unverified_clients: unverifiedClients,
+                    total_featured_clients: featuredClients,
                 },
 
                 total,
