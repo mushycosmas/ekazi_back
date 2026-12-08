@@ -77,57 +77,68 @@ export class RegionsService {
     // FIND ALL WITH PAGINATION AND SEARCH
     // =====================================================
 
-    async findAll(page = 1, limit = 20, search?: string) {
+    async findAll(
+    page = 1,
+    limit = 20,
+    search?: string,
+    countryId?: number,
+) {
+    page = Math.max(1, page);
+    limit = Math.max(1, Math.min(100, limit));
 
-        page = Math.max(1, page);
-        limit = Math.max(1, Math.min(100, limit));
+    const query = this.regionRepository
+        .createQueryBuilder('region')
+        .leftJoinAndSelect('region.country', 'country')
+        .select([
+            'region.id',
+            'region.region_name',
+            'region.slug',
+            'country.id',
+            'country.name',
+        ])
+        .orderBy('region.id', 'DESC');
 
-        const query = this.regionRepository
-            .createQueryBuilder('region')
-            .leftJoinAndSelect('region.country', 'country')
-            .select([
-                'region.id',
-                'region.region_name',
-                'region.slug',
-                'country.id',
-                'country.name',
-            ])
-            .orderBy('region.id', 'DESC');
-
-        if (search) {
-            query.where('region.region_name LIKE :search', {
-                search: `%${search}%`,
-            });
-        }
-
-        const [regions, total] = await query
-            .skip((page - 1) * limit)
-            .take(limit)
-            .getManyAndCount();
-
-        const data = regions.map((region) => ({
-            id: region.id,
-            name: region.region_name,
-            slug: region.slug ?? null,
-            country: region.country
-                ? {
-                    id: region.country.id,
-                    name: region.country.name,
-                }
-                : null,
-        }));
-
-        return {
-            success: true,
-            message: 'Regions fetched successfully',
-            data,
-            current_page: page,
-            per_page: limit,
-            total_pages: Math.ceil(total / limit),
-            total,
-        };
+    // Search by region name
+    if (search) {
+        query.andWhere('region.region_name LIKE :search', {
+            search: `%${search}%`,
+        });
     }
 
+    // Filter by country ID
+    if (countryId) {
+        query.andWhere('country.id = :countryId', {
+            countryId,
+        });
+    }
+
+    const [regions, total] = await query
+        .skip((page - 1) * limit)
+        .take(limit)
+        .getManyAndCount();
+
+    const data = regions.map((region) => ({
+        id: region.id,
+        name: region.region_name,
+        slug: region.slug ?? null,
+        country: region.country
+            ? {
+                id: region.country.id,
+                name: region.country.name,
+            }
+            : null,
+    }));
+
+    return {
+        success: true,
+        message: 'Regions fetched successfully',
+        data,
+        current_page: page,
+        per_page: limit,
+        total_pages: Math.ceil(total / limit),
+        total,
+    };
+}
     // =====================================================
     // FIND ONE REGION
     // =====================================================
