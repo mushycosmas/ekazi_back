@@ -544,28 +544,28 @@ export class AdminService {
         // USER DISTRIBUTION FOR PIE CHART
         // ========================================================
 
-        const userDistribution = [
-            {
-                name: 'Freelancers',
-                value: freelancerCount,
-            },
-            {
-                name: 'Administrators',
-                value: adminCount,
-            },
-            {
-                name: 'Recruiters',
-                value: recruiterCount,
-            },
-            {
-                name: 'Employers',
-                value: employerClientCount,
-            },
-            {
-                name: 'Job Seekers',
-                value: candidateCount,
-            },
-        ];
+  const userDistribution = [
+    {
+        name: 'Freelancers',
+        value: freelancerCount,
+    },
+    {
+        name: 'Administrators',
+        value: adminCount,
+    },
+    {
+        name: 'Recruiters',
+        value: recruiterCount,
+    },
+    {
+        name: 'Employers',
+        value: employerClientCount,
+    },
+    {
+        name: 'Job Seekers',
+        value: verifiedJobSeekerCount + nonVerifiedJobSeekerCount,
+    },
+];
 
         // ========================================================
         // RESPONSE
