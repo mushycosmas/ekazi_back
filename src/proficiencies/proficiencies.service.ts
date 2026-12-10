@@ -1,57 +1,91 @@
-import { Injectable } from '@nestjs/common';
-import { Proficiencies } from 'src/entities/proficiencies.entity';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { InternalServerErrorException } from '@nestjs/common';
+import { Repository, Not } from 'typeorm';
+
+import { Proficiencies } from 'src/entities/proficiencies.entity';
+import { CreateProficiencyDto } from './dto/create-proficiency.dto';
+import { UpdateProficiencyDto } from './dto/update-proficiency.dto';
 
 @Injectable()
 export class ProficienciesService {
-      constructor(
+  constructor(
     @InjectRepository(Proficiencies)
     private readonly proficiencyRepository: Repository<Proficiencies>,
   ) {}
 
-  async findAll(
-    page = 1,
-    limit = 20,
-    search?: string,
-  ) {
+  // CREATE
+  async create(dto: CreateProficiencyDto) {
     try {
+      const proficiencyName = dto.proficiency_name.trim();
+
+      const existing = await this.proficiencyRepository.findOne({
+        where: {
+          proficiency_name: proficiencyName,
+          hide: false,
+        },
+      });
+
+      if (existing) {
+        throw new ConflictException('Proficiency already exists');
+      }
+
+      const proficiency = this.proficiencyRepository.create({
+        proficiency_name: proficiencyName,
+        hide: false,
+      });
+
+      const saved = await this.proficiencyRepository.save(proficiency);
+
+      return {
+        success: true,
+        message: 'Proficiency created successfully',
+        data: {
+          id: saved.id,
+          name: saved.proficiency_name,
+        },
+      };
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
+
+      throw new InternalServerErrorException({
+        success: false,
+        message: 'Failed to create proficiency',
+        error: error.message,
+      });
+    }
+  }
+
+  // FIND ALL
+  async findAll(page = 1, limit = 20, search?: string) {
+    try {
+      page = Math.max(1, Number(page) || 1);
+      limit = Math.min(100, Math.max(1, Number(limit) || 20));
+
       const query = this.proficiencyRepository
         .createQueryBuilder('proficiency')
         .select([
           'proficiency.id',
           'proficiency.proficiency_name',
         ])
+        .where('proficiency.hide = :hide', { hide: false })
         .orderBy('proficiency.id', 'DESC');
 
-      if (search) {
-        query.where(
+      if (search?.trim()) {
+        query.andWhere(
           'proficiency.proficiency_name LIKE :search',
-          { search: `%${search}%` },
+          { search: `%${search.trim()}%` },
         );
       }
 
-      const totalQuery = this.proficiencyRepository
-        .createQueryBuilder('proficiency');
-
-      if (search) {
-        totalQuery.where(
-          'proficiency.proficiency_name LIKE :search',
-          { search: `%${search}%` },
-        );
-      }
-
-      const totalResult = await totalQuery
-        .select('COUNT(*)', 'count')
-        .getRawOne();
-
-      const total = Number(totalResult.count);
-
-      const proficiencies = await query
+      const [proficiencies, total] = await query
         .skip((page - 1) * limit)
         .take(limit)
-        .getMany();
+        .getManyAndCount();
 
       const data = proficiencies.map((item) => ({
         id: item.id,
@@ -71,6 +105,101 @@ export class ProficienciesService {
       throw new InternalServerErrorException({
         success: false,
         message: 'Failed to fetch proficiencies',
+        error: error.message,
+      });
+    }
+  }
+
+  // FIND ONE
+  async findOne(id: number) {
+    const proficiency = await this.proficiencyRepository.findOne({
+      where: { id, hide: false },
+    });
+
+    if (!proficiency) {
+      throw new NotFoundException('Proficiency not found');
+    }
+
+    return {
+      success: true,
+      message: 'Proficiency fetched successfully',
+      data: {
+        id: proficiency.id,
+        name: proficiency.proficiency_name,
+      },
+    };
+  }
+
+  // UPDATE
+  async update(id: number, dto: UpdateProficiencyDto) {
+    const proficiency = await this.proficiencyRepository.findOne({
+      where: { id, hide: false },
+    });
+
+    if (!proficiency) {
+      throw new NotFoundException('Proficiency not found');
+    }
+
+    if (dto.proficiency_name !== undefined) {
+      const proficiencyName = dto.proficiency_name.trim();
+
+      const existing = await this.proficiencyRepository.findOne({
+        where: {
+          proficiency_name: proficiencyName,
+          hide: false,
+          id: Not(id),
+        },
+      });
+
+      if (existing) {
+        throw new ConflictException('Proficiency already exists');
+      }
+
+      proficiency.proficiency_name = proficiencyName;
+    }
+
+    try {
+      const updated = await this.proficiencyRepository.save(proficiency);
+
+      return {
+        success: true,
+        message: 'Proficiency updated successfully',
+        data: {
+          id: updated.id,
+          name: updated.proficiency_name,
+        },
+      };
+    } catch (error) {
+      throw new InternalServerErrorException({
+        success: false,
+        message: 'Failed to update proficiency',
+        error: error.message,
+      });
+    }
+  }
+
+  // SOFT DELETE
+  async remove(id: number) {
+    const proficiency = await this.proficiencyRepository.findOne({
+      where: { id, hide: false },
+    });
+
+    if (!proficiency) {
+      throw new NotFoundException('Proficiency not found');
+    }
+
+    try {
+      proficiency.hide = true;
+      await this.proficiencyRepository.save(proficiency);
+
+      return {
+        success: true,
+        message: 'Proficiency deleted successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException({
+        success: false,
+        message: 'Failed to delete proficiency',
         error: error.message,
       });
     }

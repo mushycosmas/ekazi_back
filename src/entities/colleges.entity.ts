@@ -25,8 +25,8 @@ export class Colleges {
   @Column({ type: 'varchar', length: 100 })
   college_name: string;
 
-  @Column({ type: 'varchar', length: 256 })
-  status: string;
+  @Column({ type: 'varchar', length: 256, nullable: true })
+  status: string | null;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;

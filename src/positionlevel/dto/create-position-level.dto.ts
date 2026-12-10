@@ -1,17 +1,12 @@
-import { IsNotEmpty, IsOptional, IsInt, IsString } from 'class-validator';
+ import {
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class CreatePositionLevelDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   position_name: string;
-
-  @IsOptional()
-  @IsInt()
-  hide?: number;
-
-  @IsInt()
-  creator_id: number;
-
-  @IsInt()
-  updator_id: number;
 }
