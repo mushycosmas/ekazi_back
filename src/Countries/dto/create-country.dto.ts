@@ -1,4 +1,4 @@
- import {
+import {
     IsNotEmpty,
     IsOptional,
     IsString,
@@ -12,19 +12,21 @@ export class CreateCountryDto {
     @MaxLength(255)
     name: string;
 
-    @IsOptional()
     @IsString()
+    @IsNotEmpty()
     citizenship?: string;
 
-    @IsOptional()
+
     @IsString()
+    @IsNotEmpty()
     country_code?: string;
 
-    @IsOptional()
     @IsString()
+    @IsNotEmpty()
     alpha_code?: string;
 
-    @IsOptional()
+
     @IsString()
+    @IsNotEmpty()
     currency?: string;
 }
