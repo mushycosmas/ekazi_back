@@ -9,6 +9,7 @@
     Query,
     ParseIntPipe,
     UseGuards,
+    Patch,
 } from '@nestjs/common';
 
 import { CountriesService } from './countries.service';
@@ -55,7 +56,7 @@ export class CountriesController {
         return this.countriesService.findOne(id);
     }
 
-    @Put(':id')
+    @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
         @Body() updateCountryDto: UpdateCountryDto,
