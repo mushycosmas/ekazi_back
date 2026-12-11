@@ -19,7 +19,7 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Users } from 'src/entities/users.entity';
 
 @Controller('industries')
-@UseGuards(SanctumGuard)
+
 export class IndustriesController {
 
     constructor(
@@ -27,6 +27,7 @@ export class IndustriesController {
     ) {}
 
     @Post()
+    @UseGuards(SanctumGuard)
     create(
         @CurrentUser() user: Users,
         @Body() createIndustryDto: CreateIndustryDto,

@@ -19,13 +19,14 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Users } from 'src/entities/users.entity';
 
 @Controller('genders')
-@UseGuards(SanctumGuard)
+
 export class GendersController {
   constructor(
     private readonly gendersService: GendersService,
   ) {}
 
   @Post()
+  @UseGuards(SanctumGuard)
   create(
     @Body() dto: CreateGenderDto,
     @CurrentUser() user: Users,

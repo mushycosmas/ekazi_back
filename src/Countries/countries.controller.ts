@@ -20,7 +20,7 @@ import { Users } from 'src/entities/users.entity';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 
 @Controller('countries')
- @UseGuards(SanctumGuard)
+
         
 export class CountriesController {
 
@@ -29,6 +29,7 @@ export class CountriesController {
     ) {}
 
     @Post()
+     @UseGuards(SanctumGuard)
     create(
        @CurrentUser() user: Users,
         @Body() createCountryDto: CreateCountryDto,
