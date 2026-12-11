@@ -25,7 +25,7 @@ import { Users } from 'src/entities/users.entity';
 export class CoursesController {
   constructor(
     private readonly coursesService: CoursesService,
-  ) {}
+  ) { }
 
   @Post()
   @UseGuards(SanctumGuard)
@@ -55,6 +55,7 @@ export class CoursesController {
   }
 
   @Patch(':id')
+  @UseGuards(SanctumGuard)
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCourseDto,
