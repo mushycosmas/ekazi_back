@@ -9,6 +9,7 @@
   Param,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { PersonalitiesService } from './personalities.service';
@@ -58,7 +59,7 @@ export class PersonalitiesController {
   }
 
   // UPDATE
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePersonalityDto,
