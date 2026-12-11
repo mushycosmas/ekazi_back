@@ -61,9 +61,7 @@ export class GendersService {
   async findAll() {
     try {
       const genders = await this.genderRepository.find({
-        where: {
-          hide: false,
-        },
+      
         order: {
           id: 'DESC',
         },
