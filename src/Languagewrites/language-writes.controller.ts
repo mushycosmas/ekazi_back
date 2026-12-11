@@ -9,6 +9,7 @@ import {
   Query,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { LanguageWritesService } from './language-writes.service';
@@ -59,7 +60,7 @@ export class LanguageWritesController {
   }
 
   // UPDATE
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateLanguageWriteDto,

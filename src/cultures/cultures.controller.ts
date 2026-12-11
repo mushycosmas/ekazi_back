@@ -9,6 +9,7 @@
   Query,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { CulturesService } from './cultures.service';
@@ -52,7 +53,7 @@ export class CulturesController {
     return this.culturesService.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCultureDto,

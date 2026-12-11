@@ -9,6 +9,7 @@
     Query,
     ParseIntPipe,
     UseGuards,
+    Patch,
 } from '@nestjs/common';
 
 import { IndustriesService } from './industries.service';
@@ -55,7 +56,7 @@ export class IndustriesController {
         return this.industriesService.findOne(id);
     }
 
-    @Put(':id')
+    @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
         @Body() updateIndustryDto: UpdateIndustryDto,

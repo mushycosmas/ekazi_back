@@ -8,6 +8,7 @@
   Param,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { GendersService } from './genders.service';
@@ -44,7 +45,7 @@ export class GendersController {
     return this.gendersService.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateGenderDto,

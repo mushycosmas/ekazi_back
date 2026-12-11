@@ -9,6 +9,7 @@ import {
     UseGuards,
     Delete,
     Put,
+    Patch,
 } from '@nestjs/common';
 
 import { LanguagesService } from './languages.service';
@@ -52,7 +53,7 @@ export class LanguagesController {
     ) {
         return this.languagesService.findOne(id);
     }
-    @Put(':id')
+    @Patch(':id')
     async update(
         @Param('id', ParseIntPipe) id: number,
         @Body() dto: UpdateLanguageDto,

@@ -62,7 +62,7 @@ export class RecruiterEmployersController {
     @UseInterceptors(
         FileInterceptor(
             'logo',
-            multerConfig('company/logos'),
+            multerConfig('company/descriptions'),
         ),
     )
     async createEmployer(
@@ -191,7 +191,7 @@ export class RecruiterEmployersController {
     @UseInterceptors(
         FileInterceptor(
             'logo',
-            multerConfig('company/logos'),
+            multerConfig('company/descriptions'),
         ),
     )
     async updateEmployer(

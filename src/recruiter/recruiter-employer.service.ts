@@ -285,7 +285,7 @@ export class RecruiterEmployersService {
                                 : undefined,
                         // COMPANY LOGO
                         logo: file
-                            ? `uploads/company/logos/${file.filename}`
+                            ? `uploads/company/descriptions/${file.filename}`
                             : undefined,
 
 

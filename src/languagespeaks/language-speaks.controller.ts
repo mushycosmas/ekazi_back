@@ -9,6 +9,7 @@
   Param,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { LanguageSpeaksService } from './language-speaks.service';
@@ -54,7 +55,7 @@ export class LanguageSpeaksController {
     return this.languageSpeaksService.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateLanguageSpeakDto,

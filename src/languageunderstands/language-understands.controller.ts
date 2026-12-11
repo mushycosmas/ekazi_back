@@ -9,6 +9,7 @@
   Query,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { LanguageUnderstandsService } from './language-understands.service';
@@ -59,7 +60,7 @@ export class LanguageUnderstandsController {
   }
 
   // UPDATE
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateLanguageUnderstandDto,
