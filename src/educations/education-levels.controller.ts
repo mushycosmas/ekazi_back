@@ -10,6 +10,7 @@
     ParseIntPipe,
     Req,
     UseGuards,
+    Patch,
 } from '@nestjs/common';
 
 import { Request } from 'express';
@@ -60,7 +61,7 @@ export class EducationLevelsController {
         return this.educationLevelsService.findOne(id);
     }
 
-    @Put(':id')
+    @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
         @Body() dto: UpdateEducationLevelDto,
