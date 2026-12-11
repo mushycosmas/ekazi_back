@@ -8,6 +8,7 @@ import {
   Param,
   Query,
   ParseIntPipe,
+  Patch,
 } from '@nestjs/common';
 
 import { RegionsService } from './regions.service';
@@ -50,7 +51,7 @@ export class RegionsController {
     return this.regionsService.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateRegionDto: UpdateRegionDto,
