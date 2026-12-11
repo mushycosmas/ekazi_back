@@ -1,5 +1,6 @@
 import {
     BadRequestException,
+    ForbiddenException,
     Injectable,
     InternalServerErrorException,
     NotFoundException,
@@ -22,6 +23,7 @@ import { ClientAddress } from 'src/client/entities/client-address.entity';
 import { ClientDescription } from 'src/client/entities/client-descriptions.entity';
 import { Jobs } from 'src/jobs/entities/job.entity';
 import { ApplicantApplication } from 'src/entities/applicants/applicant-applicantions.entity';
+import { UpdateRecruiterEmployerDto } from './dto/update-recruiter-employer.dto';
 
 
 @Injectable()
@@ -73,6 +75,7 @@ export class RecruiterEmployersService {
     async createEmployer(
         recruiterId: number,
         dto: CreateRecruiterEmployerDto,
+        file?: Express.Multer.File,
     ) {
 
         const queryRunner =
@@ -278,6 +281,11 @@ export class RecruiterEmployersService {
                                     dto.founded_year,
                                 )
                                 : undefined,
+                        // COMPANY LOGO
+                        logo: file
+                            ? `uploads/company/logos/${file.filename}`
+                            : undefined,
+
 
                         country_id:
                             dto.country_id ??
@@ -522,6 +530,125 @@ export class RecruiterEmployersService {
 
             await queryRunner.release();
 
+        }
+    }
+
+    // =========================================================
+    // UPDATE EMPLOYER
+    // =========================================================
+
+    async updateEmployer(
+        recruiterId: number,
+        clientId: number,
+        dto: UpdateRecruiterEmployerDto,
+        file?: Express.Multer.File,
+    ) {
+        try {
+            const client = await this.clientsRepository.findOne({
+                where: {
+                    id: clientId,
+                    recruiter_id: recruiterId,
+                },
+            });
+
+            if (!client) {
+                throw new NotFoundException(
+                    'Employer not found or you do not have access',
+                );
+            }
+
+            // UPDATE COMPANY INFORMATION
+            if (dto.name !== undefined) {
+                client.client_name = dto.name;
+            }
+
+            if (dto.first_name !== undefined) {
+                client.first_name = dto.first_name;
+            }
+
+            if (dto.middle_name !== undefined) {
+                client.middle_name = dto.middle_name;
+            }
+
+            if (dto.last_name !== undefined) {
+                client.last_name = dto.last_name;
+            }
+
+            if (dto.client_type !== undefined) {
+                client.client_type = dto.client_type;
+            }
+
+            if (dto.additional_info !== undefined) {
+                client.additional_info = dto.additional_info;
+            }
+
+            if (dto.tin !== undefined) {
+                client.tin = dto.tin;
+            }
+
+            if (dto.business !== undefined) {
+                client.business = dto.business;
+            }
+
+            const typeId = dto.type_id ?? dto.type;
+
+            if (typeId !== undefined) {
+                client.type_id = typeId;
+            }
+
+            if (dto.industry_id !== undefined) {
+                client.industry_id = dto.industry_id;
+            }
+
+            if (dto.company_size_id !== undefined) {
+                client.company_size_id = dto.company_size_id;
+            }
+
+            if (dto.country_id !== undefined) {
+                client.country_id = dto.country_id;
+            }
+
+            if (dto.founded_year !== undefined) {
+                client.founded_year = dto.founded_year
+                    ? new Date(dto.founded_year)
+                    : null;
+            }
+
+            // UPDATE LOGO IF NEW FILE UPLOADED
+            if (file) {
+                client.logo = `uploads/company/logos/${file.filename}`;
+            }
+
+            client.updator_id = recruiterId;
+            client.updated_at = new Date();
+
+            const updated = await this.clientsRepository.save(client);
+
+            return {
+                success: true,
+                message: 'Employer updated successfully',
+                data: {
+                    id: updated.id,
+                    name: updated.client_name,
+                    logo: updated.logo,
+                    recruiter_id: updated.recruiter_id,
+                },
+            };
+        } catch (error) {
+            if (
+                error instanceof NotFoundException ||
+                error instanceof ForbiddenException
+            ) {
+                throw error;
+            }
+
+            console.error('UPDATE EMPLOYER ERROR:', error);
+
+            throw new InternalServerErrorException({
+                success: false,
+                message: 'Failed to update employer',
+                error: error.message,
+            });
         }
     }
 

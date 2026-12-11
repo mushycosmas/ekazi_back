@@ -47,8 +47,10 @@ export class Clients {
     @Column({ nullable: true, length: 100 })
     last_name: string;
 
-    @Column({ nullable: true })
-    type_id: number;
+    // @Column({ nullable: true })
+    // type_id: number;
+    @Column({ type: 'int', nullable: true })
+    type_id: number | null;
 
     @Column({
         type: 'varchar',
@@ -69,11 +71,16 @@ export class Clients {
     @Column({ nullable: true })
     company_size_id: number;
 
+    // @Column({
+    //     type: 'timestamp',
+    //     nullable: true,
+    // })
+    // founded_year: Date;
     @Column({
         type: 'timestamp',
         nullable: true,
     })
-    founded_year: Date;
+    founded_year: Date | null;
 
     @Column('text')
     additional_info: string;

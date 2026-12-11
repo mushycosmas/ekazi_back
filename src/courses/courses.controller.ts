@@ -20,13 +20,14 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Users } from 'src/entities/users.entity';
 
 @Controller('courses')
-@UseGuards(SanctumGuard)
+
 export class CoursesController {
   constructor(
     private readonly coursesService: CoursesService,
   ) {}
 
   @Post()
+  @UseGuards(SanctumGuard)
   create(
     @Body() dto: CreateCourseDto,
     @CurrentUser() user: Users,

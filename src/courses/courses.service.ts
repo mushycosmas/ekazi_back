@@ -61,58 +61,63 @@ export class CoursesService {
   }
 
   // FIND ALL
-  async findAll(page = 1, limit = 20, search?: string) {
-    try {
-      page = Math.max(1, Number(page) || 1);
-      limit = Math.min(100, Math.max(1, Number(limit) || 20));
+async findAll(page = 1, limit = 20, search?: string) {
+  try {
+    page = Math.max(1, Number(page) || 1);
+    limit = Math.min(100, Math.max(1, Number(limit) || 20));
 
-      const query = this.courseRepository
-        .createQueryBuilder('course')
-        .where('course.hide = :hide', { hide: false })
-        .orderBy('course.id', 'DESC');
+    const query = this.courseRepository
+      .createQueryBuilder('course')
+      .where('course.hide = :hide', { hide: false })
+      .orderBy('course.id', 'DESC');
 
-      const totalQuery = this.courseRepository
-        .createQueryBuilder('course')
-        .where('course.hide = :hide', { hide: false });
+    const totalQuery = this.courseRepository
+      .createQueryBuilder('course')
+      .where('course.hide = :hide', { hide: false });
 
-      if (search?.trim()) {
-        const keyword = `%${search.trim()}%`;
+    if (search?.trim()) {
+      const keyword = `%${search.trim()}%`;
 
-        query.andWhere('course.course_name LIKE :search', {
-          search: keyword,
-        });
+      query.andWhere('course.course_name LIKE :search', {
+        search: keyword,
+      });
 
-        totalQuery.andWhere('course.course_name LIKE :search', {
-          search: keyword,
-        });
-      }
-
-      const [data, total] = await Promise.all([
-        query
-          .skip((page - 1) * limit)
-          .take(limit)
-          .getMany(),
-
-        totalQuery.getCount(),
-      ]);
-
-      return {
-        success: true,
-        message: 'Courses fetched successfully',
-        data,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-        total,
-      };
-    } catch (error) {
-      throw new InternalServerErrorException({
-        success: false,
-        message: 'Failed to fetch courses',
-        error: error.message,
+      totalQuery.andWhere('course.course_name LIKE :search', {
+        search: keyword,
       });
     }
+
+    const [courses, total] = await Promise.all([
+      query
+        .skip((page - 1) * limit)
+        .take(limit)
+        .getMany(),
+
+      totalQuery.getCount(),
+    ]);
+
+    const data = courses.map(({ course_name, ...course }) => ({
+      ...course,
+      name: course_name,
+    }));
+
+    return {
+      success: true,
+      message: 'Courses fetched successfully',
+      data,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      total,
+    };
+  } catch (error) {
+    throw new InternalServerErrorException({
+      success: false,
+      message: 'Failed to fetch courses',
+      error: error.message,
+    });
   }
+}
 
   // FIND ONE
   async findOne(id: number) {

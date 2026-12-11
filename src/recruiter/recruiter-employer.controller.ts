@@ -8,7 +8,9 @@ import {
     Post,
     Query,
     Req,
+    UploadedFile,
     UseGuards,
+    UseInterceptors,
 } from '@nestjs/common';
 import { RecruiterEmployersService } from './recruiter-employer.service';
 import { CreateRecruiterEmployerDto } from './dto/create-recruiter-employer.dto';
@@ -17,6 +19,8 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Users } from 'src/entities/users.entity';
 import { EmployerJobsService } from 'src/employer/services/employer-jobs.service';
 import { ApplicantService } from 'src/applicants/applicant.service';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { multerConfig } from 'src/common/upload/multer.config';
 
 
 
@@ -36,21 +40,41 @@ export class RecruiterEmployersController {
     // CREATE EMPLOYER
     // =========================================================
 
+    // @Post()
+    // async createEmployer(
+    //     @CurrentUser() user: Users,
+    //     @Body() dto: CreateRecruiterEmployerDto,
+    // ) {
+
+    //     const recruiterId =
+    //         Number(user.id);
+
+    //     return this.recruiterEmployersService
+    //         .createEmployer(
+    //             recruiterId,
+    //             dto,
+    //         );
+
+    // }
     @Post()
+    @UseInterceptors(
+        FileInterceptor(
+            'logo',
+            multerConfig('company/logos'),
+        ),
+    )
     async createEmployer(
         @CurrentUser() user: Users,
         @Body() dto: CreateRecruiterEmployerDto,
+        @UploadedFile() file?: Express.Multer.File,
     ) {
+        const recruiterId = Number(user.id);
 
-        const recruiterId =
-            Number(user.id);
-
-        return this.recruiterEmployersService
-            .createEmployer(
-                recruiterId,
-                dto,
-            );
-
+        return this.recruiterEmployersService.createEmployer(
+            recruiterId,
+            dto,
+            file,
+        );
     }
 
 
