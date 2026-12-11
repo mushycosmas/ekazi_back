@@ -1035,6 +1035,11 @@ export class RecruiterEmployersService {
                     tin: client.tin,
 
                     business: client.business,
+                    first_name :client.first_name,
+
+                    middle_name: client.middle_name,
+
+                    last_name: client.last_name,
 
 
                     // =============================================

@@ -5,6 +5,7 @@ import {
     Get,
     Param,
     ParseIntPipe,
+    Patch,
     Post,
     Query,
     Req,
@@ -21,6 +22,7 @@ import { EmployerJobsService } from 'src/employer/services/employer-jobs.service
 import { ApplicantService } from 'src/applicants/applicant.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { multerConfig } from 'src/common/upload/multer.config';
+import { UpdateRecruiterEmployerDto } from './dto/update-recruiter-employer.dto';
 
 
 
@@ -180,6 +182,36 @@ export class RecruiterEmployersController {
                 clientId,
             );
 
+    }
+    // =========================================================
+    // UPDATE EMPLOYER
+    // =========================================================
+
+    @Patch(':clientId')
+    @UseInterceptors(
+        FileInterceptor(
+            'logo',
+            multerConfig('company/logos'),
+        ),
+    )
+    async updateEmployer(
+        @CurrentUser() user: Users,
+
+        @Param('clientId', ParseIntPipe)
+        clientId: number,
+
+        @Body() dto: UpdateRecruiterEmployerDto,
+
+        @UploadedFile() file?: Express.Multer.File,
+    ) {
+        const recruiterId = Number(user.id);
+
+        return this.recruiterEmployersService.updateEmployer(
+            recruiterId,
+            clientId,
+            dto,
+            file,
+        );
     }
 
 
