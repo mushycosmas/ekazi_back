@@ -618,7 +618,7 @@ export class RecruiterEmployersService {
 
             // UPDATE LOGO IF NEW FILE UPLOADED
             if (file) {
-                client.logo = `uploads/company/logos/${file.filename}`;
+                client.logo = `uploads/company/descriptions/${file.filename}`;
             }
 
             client.updator_id = recruiterId;
