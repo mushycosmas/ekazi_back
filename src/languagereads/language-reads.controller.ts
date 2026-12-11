@@ -9,6 +9,7 @@
   Param,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { LanguagesReadsService } from './languages-reads.service';
@@ -59,7 +60,7 @@ export class LanguageReadsController {
   }
 
   // UPDATE
-  @Put(':id')
+  @Patch(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateLanguageReadDto,
