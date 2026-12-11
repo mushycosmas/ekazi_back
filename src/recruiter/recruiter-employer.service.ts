@@ -238,6 +238,8 @@ export class RecruiterEmployersService {
                         updator_id:
                             recruiterId,
 
+                      featured: true,
+
                         type_id:
                             dto.type_id ??
                             dto.type ??
@@ -1035,7 +1037,7 @@ export class RecruiterEmployersService {
                     tin: client.tin,
 
                     business: client.business,
-                    first_name :client.first_name,
+                    first_name: client.first_name,
 
                     middle_name: client.middle_name,
 
