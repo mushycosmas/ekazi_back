@@ -9,6 +9,7 @@
   Query,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { ToolsService } from './tools.service';
@@ -52,7 +53,7 @@ export class ToolsController {
     return this.toolsService.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateToolDto,
