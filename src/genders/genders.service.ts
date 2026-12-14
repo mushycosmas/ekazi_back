@@ -91,7 +91,7 @@ export class GendersService {
     const gender = await this.genderRepository.findOne({
       where: {
         id,
-        hide: false,
+      
       },
     });
 
@@ -115,7 +115,7 @@ export class GendersService {
     const gender = await this.genderRepository.findOne({
       where: {
         id,
-        hide: false,
+      
       },
     });
 
