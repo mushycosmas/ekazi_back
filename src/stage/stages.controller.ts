@@ -12,14 +12,18 @@ import {
 import { StagesService } from './stages.service';
 import { CreateStageDto } from './dto/create-stage.dto';
 import { UpdateStageDto } from './dto/update-stage.dto';
+import { UseGuards } from '@nestjs/common';
+import { SanctumGuard } from 'src/auth/guards/sanctum.guard';
 
 @Controller('stages')
+
 export class StagesController {
   constructor(
     private readonly service: StagesService,
   ) {}
 
   @Post()
+  @UseGuards(SanctumGuard)
   create(
     @Body() dto: CreateStageDto,
     @Req() req,
@@ -46,6 +50,7 @@ export class StagesController {
   }
 
   @Patch(':id')
+  @UseGuards(SanctumGuard)
   update(
     @Param('id') id: number,
     @Body() dto: UpdateStageDto,
