@@ -8,6 +8,7 @@
   Put,
   ParseIntPipe,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 
 import { PositionLevelsService } from './position-levels.service';
@@ -43,7 +44,7 @@ export class PositionLevelsController {
     return this.service.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePositionLevelDto,

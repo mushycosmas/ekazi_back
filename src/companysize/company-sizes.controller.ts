@@ -1,4 +1,4 @@
-import { Controller  ,ParseIntPipe ,Post,Get,Param,Body , Put, Delete} from '@nestjs/common';
+import { Controller  ,ParseIntPipe ,Post,Get,Param,Body , Put, Delete, Patch} from '@nestjs/common';
 import { CompanySizesService } from './company-sizes.service';
 import { CompanySize } from 'src/entities/company-size.entity';
 import { CreateCompanySizeDto } from './dto/create-company-size.dto';
@@ -23,7 +23,7 @@ export class CompanySizesController {
         return this.service.findOne(id);
     }
 
-    @Put(':id')
+    @Patch(':id')
     update(
         @Param('id', ParseIntPipe) id: number,
         @Body() dto: UpdateCompanySizeDto,

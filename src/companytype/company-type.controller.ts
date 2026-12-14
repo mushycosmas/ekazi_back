@@ -1,4 +1,4 @@
-import { Controller ,Post ,Get ,Param, Put, Body, Delete} from '@nestjs/common';
+import { Controller ,Post ,Get ,Param, Put, Body, Delete, Patch} from '@nestjs/common';
 import { CreateClientTypeDto } from './dto/create-client-type.dto';
 import { UpdateClientTypeDto } from './dto/update-client-type.dto';
 import { CompanyTypeService } from './company-type.service';
@@ -22,7 +22,7 @@ export class CompanyTypeController {
     return this.service.findOne(+id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(
     @Param('id') id: number,
     @Body() dto: UpdateClientTypeDto,
