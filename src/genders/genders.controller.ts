@@ -46,6 +46,7 @@ export class GendersController {
   }
 
   @Patch(':id')
+  @UseGuards(SanctumGuard)
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateGenderDto,
