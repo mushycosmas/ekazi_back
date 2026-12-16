@@ -175,7 +175,7 @@ export class RecruiterEmployersController {
     ) {
 
         const recruiterId =
-            Number(user.id);
+            Number(user.client_id);
 
         return this.recruiterEmployersService
             .getMyEmployer(
@@ -205,7 +205,7 @@ export class RecruiterEmployersController {
 
         @UploadedFile() file?: Express.Multer.File,
     ) {
-        const recruiterId = Number(user.id);
+        const recruiterId = Number(user.client_id);
 
         return this.recruiterEmployersService.updateEmployer(
             recruiterId,
@@ -232,7 +232,7 @@ export class RecruiterEmployersController {
     ) {
 
         const recruiterId =
-            Number(user.id);
+            Number(user.client_id);
 
         return this.recruiterEmployersService
             .removeEmployer(
