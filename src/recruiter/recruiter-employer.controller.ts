@@ -70,7 +70,7 @@ export class RecruiterEmployersController {
         @Body() dto: CreateRecruiterEmployerDto,
         @UploadedFile() file?: Express.Multer.File,
     ) {
-        const recruiterId = Number(user.id);
+        const recruiterId = Number(user.client_id);
 
         return this.recruiterEmployersService.createEmployer(
             recruiterId,
@@ -97,13 +97,14 @@ export class RecruiterEmployersController {
         @Query('search')
         search = '',
     ) {
-
+      ;
         const recruiterId =
-            Number(user.id);
+            Number(user.client_id);
+      
 
         return this.recruiterEmployersService
             .getMyEmployers(
-                recruiterId,
+                Number(user.client_id),
                 Number(page),
                 Number(limit),
                 search,

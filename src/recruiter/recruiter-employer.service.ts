@@ -838,125 +838,101 @@ export class RecruiterEmployersService {
     // GET MY EMPLOYERS
     // =========================================================
 
-    async getMyEmployers(
-        recruiterId: number,
-        page = 1,
-        limit = 20,
-        search = '',
-    ) {
+ async getMyEmployers(
+  recruiterId: number,
+  page = 1,
+  limit = 20,
+  search = '',
+) {
+  page = Math.max(1, Number(page) || 1);
+  limit = Math.min(100, Math.max(1, Number(limit) || 20));
 
-        page = Math.max(
-            1,
-            Number(page) || 1,
-        );
+  const skip = (page - 1) * limit;
 
-        limit = Math.min(
-            100,
-            Math.max(
-                1,
-                Number(limit) || 20,
-            ),
-        );
+  const query = this.clientsRepository
+    .createQueryBuilder('client')
+    .leftJoin(
+      Users,
+      'user',
+      'user.client_id = client.id',
+    )
+    .where('client.recruiter_id = :recruiterId', {
+      recruiterId,
+    });
 
-        const skip =
-            (page - 1) * limit;
+  if (search?.trim()) {
+    query.andWhere(
+      `(
+        client.client_name LIKE :search
+        OR client.first_name LIKE :search
+        OR client.middle_name LIKE :search
+        OR client.last_name LIKE :search
+        OR user.username LIKE :search
+        OR user.email LIKE :search
+      )`,
+      { search: `%${search.trim()}%` },
+    );
+  }
 
+  query
+    .select([
+      'client.id',
+      'client.client_name',
+      'client.first_name',
+      'client.middle_name',
+      'client.last_name',
+      'client.client_type',
+      'client.recruiter_id',
+      'client.created_at',
+      'user.id',
+      'user.username',
+      'user.email',
+      'user.verified',
+      'user.hide',
+    ])
+    .orderBy('client.id', 'DESC')
+    .skip(skip)
+    .take(limit);
 
-        const query =
-            this.clientsRepository
-                .createQueryBuilder('client')
+  const [raw, entities] = await Promise.all([
+    query.clone().getRawMany(),
+    query.getManyAndCount(),
+  ]);
 
-                .leftJoin(
-                    Users,
-                    'user',
-                    'user.client_id = client.id',
-                )
+  const [clients, total] = entities;
 
-                .where(
-                    'client.recruiter_id = :recruiterId',
-                    {
-                        recruiterId,
-                    },
-                );
+  const data = clients.map((client) => {
+    const user = raw.find(
+      (row) => Number(row.client_id) === Number(client.id),
+    );
 
+    return {
+      ...client,
+      user: user?.user_id
+        ? {
+            id: user.user_id,
+            username: user.user_username,
+            email: user.user_email,
+            verified: user.user_verified,
+            hide: user.user_hide,
+          }
+        : null,
+    };
+  });
 
-        // =====================================================
-        // SEARCH
-        // =====================================================
-
-        if (search?.trim()) {
-
-            query.andWhere(
-                `
-        (
-          client.client_name LIKE :search
-          OR client.first_name LIKE :search
-          OR client.middle_name LIKE :search
-          OR client.last_name LIKE :search
-          OR user.username LIKE :search
-          OR user.email LIKE :search
-        )
-        `,
-                {
-                    search:
-                        `%${search.trim()}%`,
-                },
-            );
-
-        }
-
-
-        const [
-            employers,
-            total,
-        ] = await query
-
-            .select([
-
-                'client.id',
-                'client.client_name',
-                'client.first_name',
-                'client.middle_name',
-                'client.last_name',
-                'client.client_type',
-                'client.recruiter_id',
-                'client.created_at',
-                'user.id',
-                'user.username',
-                'user.email',
-                'user.verified',
-                'user.hide',
-
-            ])
-
-            .orderBy(
-                'client.id',
-                'DESC',
-            )
-            .skip(skip)
-            .take(limit)
-            .getManyAndCount();
-
-
-        return {
-
-            success: true,
-            message:
-                'Employers retrieved successfully',
-            data: employers,
-            page,
-            limit,
-            total,
-            totalPages:
-                Math.ceil(
-                    total / limit,
-                ),
-
-
-        };
-
-    }
-
+  return {
+    success: true,
+    message: 'Employers retrieved successfully',
+    data,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+ 
 
     // =========================================================
     // GET SINGLE EMPLOYER

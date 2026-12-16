@@ -2,12 +2,15 @@
   Controller,
   Get,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 
 import { ReportsService } from './reports.service';
 import { ReportFilterDto } from './dto/report-filter.dto';
+import { SanctumGuard } from 'src/auth/guards/sanctum.guard';
 
 @Controller('reports')
+  @UseGuards(SanctumGuard)
 export class ReportsController {
   constructor(
     private readonly reportsService: ReportsService,

@@ -112,6 +112,9 @@ import { CvDownloadLogsModule } from './cv-download-logs/cv-download-logs.module
 import { CvTemplateDownloadsModule } from './cv-template-downloads/cv-template-downloads.module';
 import { ReportsModule } from './admin/reports/reports.module';
 import { ContactModule } from './website/contact/contact.module';
+import { NonUserApplicationsModule } from './non-user-applications/non-user-applications.module';
+ 
+ 
  
 
 
@@ -147,6 +150,8 @@ import { ContactModule } from './website/contact/contact.module';
     ApplicantJobsModule,ApplicantDashboardModule,BookmarksModule,ApplicantSavedResumesModule, TaxCalculationModule,ApplicantEmployersModule,
     ExperienceTypesModule,ApplicantProfilePrivacyModule,HomepageModule,SocialMediaModule, BlogPostsModule,ApplicationModule,PositionCategoriesModule,
     CorrespondenceModule, CvPdfModule, RecruiterEmployersModule,ApplicantFileModule,CvDownloadLogsModule,CvTemplateDownloadsModule,ReportsModule,ContactModule,
+    NonUserApplicationsModule,
+    
     
 
   ],
