@@ -145,92 +145,94 @@ export class ReportsService {
   }
 
   // KEY TRENDS: MONTHLY REPORT
-  async getKeyTrends(dto: ReportFilterDto) {
-    try {
-      const { startDate, endDate } = this.getDateRange(dto);
-      const params = [startDate, endDate];
 
-      console.log('REPORT FILTER:', dto);
-      console.log('START DATE:', startDate);
-      console.log('END DATE:', endDate);
+ async getKeyTrends(dto: ReportFilterDto) {
+  try {
+    const { startDate, endDate } = this.getDateRange(dto);
 
-      const [jobs, applications, applicants] = await Promise.all([
-        this.dataSource.query(
-          `
-    SELECT
-      DATE_FORMAT(created_at, '%Y-%m') AS month,
-      COUNT(*) AS total
-    FROM jobs
-    WHERE created_at IS NOT NULL
-      AND created_at >= ?
-      AND created_at < ?
-    GROUP BY DATE_FORMAT(created_at, '%Y-%m')
-    ORDER BY month ASC
-    `,
-          params,
-        ),
-        this.dataSource.query(
-          `
-    SELECT
-      DATE_FORMAT(created_at, '%Y-%m') AS month,
-      COUNT(*) AS total
-    FROM applicant_applications
-    WHERE created_at IS NOT NULL
-      AND created_at >= ?
-      AND created_at < ?
-    GROUP BY DATE_FORMAT(created_at, '%Y-%m')
-    ORDER BY month ASC
-    `,
-          params,
-        ),
-        this.dataSource.query(
-          `
-    SELECT
-      DATE_FORMAT(created_at, '%Y-%m') AS month,
-      COUNT(*) AS total
-    FROM applicants
-    WHERE created_at IS NOT NULL
-      AND created_at >= ?
-      AND created_at < ?
-    GROUP BY DATE_FORMAT(created_at, '%Y-%m')
-    ORDER BY month ASC
-    `,
-          params,
-        ),
-      ]);
+    const dateCondition = `
+      WHERE created_at >= ?
+        AND created_at < ?
+    `;
 
-      return {
-        success: true,
-        message: 'Key trends fetched successfully',
-        data: {
-          jobs_posted: jobs.map((item) => ({
-            month: item.month,
-            total: Number(item.total),
-          })),
+    const params = [startDate, endDate];
 
-          applications: applications.map((item) => ({
-            month: item.month,
-            total: Number(item.total),
-          })),
+    const [jobs, applications, applicants] = await Promise.all([
+      // JOBS POSTED
+      this.dataSource.query(
+        `
+        SELECT
+          DATE_FORMAT(created_at, '%Y-%m') AS month,
+          COUNT(*) AS total
+        FROM jobs
+        
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+        ORDER BY month ASC
+        `,
+        params,
+      ),
 
-          new_applicants: applicants.map((item) => ({
-            month: item.month,
-            total: Number(item.total),
-          })),
-        },
-      };
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
+      // APPLICATIONS
+      this.dataSource.query(
+        `
+        SELECT
+          DATE_FORMAT(created_at, '%Y-%m') AS month,
+          COUNT(*) AS total
+        FROM applicant_applications
+        
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+        ORDER BY month ASC
+        `,
+        params,
+      ),
 
-      console.error('Key Trends Error:', error);
+      // NEW APPLICANTS
+      this.dataSource.query(
+        `
+        SELECT
+          DATE_FORMAT(created_at, '%Y-%m') AS month,
+          COUNT(*) AS total
+        FROM applicants
+     
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+        ORDER BY month ASC
+        `,
+        params,
+      ),
+    ]);
 
-      throw new InternalServerErrorException({
-        success: false,
-        message: 'Failed to fetch key trends',
-        error: error.message,
-      });
+    return {
+      success: true,
+      message: 'Key trends fetched successfully',
+      data: {
+        jobs_posted: jobs.map(item => ({
+          month: item.month,
+          total: Number(item.total),
+        })),
+        applications: applications.map(item => ({
+          month: item.month,
+          total: Number(item.total),
+        })),
+        new_applicants: applicants.map(item => ({
+          month: item.month,
+          total: Number(item.total),
+        })),
+      },
+    };
+
+  } catch (error) {
+    if (error instanceof BadRequestException) {
+      throw error;
     }
+
+    throw new InternalServerErrorException({
+      success: false,
+      message: 'Failed to fetch key trends',
+      error: error.message,
+    });
   }
+}
+
 
   // USERS REPORT
   async getUsersReport() {
