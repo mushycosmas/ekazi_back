@@ -122,9 +122,7 @@ export class RecruiterEmployersController {
         @Query('industryId') industryId?: string,
         @Query('status') status?: string,
     ) {
-        console.log('>>> MY JOBS CONTROLLER REACHED');
-        console.log('>>> client_id:', clientId);
-        console.log('>>> user:', user?.id);
+       
 
         return this.employerJobsService.myjobs(user, {
             client_id: clientId ? Number(clientId) : undefined,
